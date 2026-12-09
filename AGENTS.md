@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## LectureSight rules
+- Lecture packs are static files under public/packs/ fetched in the browser via src/lib/packs.ts; no backend, AI calls, analytics or secrets — the app only plays offline-made output.
+- Every fetched pack file is validated and HTML (SPA fallback) bodies are treated as missing, so bad packs show a notice instead of crashing.
+- Never show grounded_score or any metric as measured performance; mock packs must show "MOCK DATA: not real pipeline output".
+- Theme/font preference is applied before paint by an inline script in __root.tsx (preferencesBootScript) to avoid a flash.

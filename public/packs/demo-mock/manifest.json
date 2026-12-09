@@ -1,0 +1,24 @@
+{
+  "lecture": {
+    "id": "demo-mock",
+    "title": "Introduction to Linear Regression (demo pack)",
+    "lang": "en",
+    "duration_s": 720,
+    "license": "CC BY 4.0 (mock fixture)",
+    "mock": true
+  },
+  "files": { "video": "video.mp4", "captions": "captions.vtt" },
+  "descriptions": [
+    { "id": "d1", "t": 42.5, "text": "Slide titled 'Linear Regression'. Subtitle: 'Fitting a line to data'.", "audio": "audio/d1.mp3", "duration_s": 3.2, "placement": "gap", "priority": 2, "source": "ocr", "grounded_score": 0.9, "confidence_label": "high" },
+    { "id": "d2", "t": 96.0, "text": "Scatter plot: hours studied on the horizontal axis, exam score on the vertical axis. Points rise from lower left to upper right.", "audio": "audio/d2.mp3", "duration_s": 5.8, "placement": "pause", "priority": 1, "source": "vlm", "grounded_score": 0.7, "confidence_label": "high" },
+    { "id": "d3", "t": 151.2, "text": "Equation: y equals beta zero plus beta one times x, plus epsilon.", "audio": null, "duration_s": 4.1, "placement": "pause", "priority": 1, "source": "ocr", "grounded_score": 0.85, "confidence_label": "high" },
+    { "id": "d4", "t": 238.7, "text": "A red line is drawn through the scatter plot, sloping upward.", "audio": "audio/d4.mp3", "duration_s": 3.0, "placement": "gap", "priority": 1, "source": "vlm", "grounded_score": 0.55, "confidence_label": "uncertain" },
+    { "id": "d5", "t": 402.3, "text": "Slide titled 'Least Squares'. Formula: minimize the sum of squared residuals, y i minus y hat i, squared.", "audio": "audio/d5.mp3", "duration_s": 6.0, "placement": "pause", "priority": 1, "source": "human_edit", "grounded_score": 0.95, "confidence_label": "high" },
+    { "id": "d6", "t": 588.9, "text": "Speaker points to a vertical dashed segment between one point and the line, labelled 'residual'.", "audio": null, "duration_s": 4.4, "placement": "gap", "priority": 2, "source": "vlm", "grounded_score": 0.4, "confidence_label": "uncertain" }
+  ],
+  "slides": [
+    { "t": 40, "thumb": "slides/s1.svg", "ocr_text": "Linear Regression — Fitting a line to data" },
+    { "t": 145, "thumb": "slides/s2.svg", "ocr_text": "y = β0 + β1 x + ε" },
+    { "t": 400, "thumb": "slides/s3.svg", "ocr_text": "Least Squares: minimize Σ (yi − ŷi)²" }
+  ]
+}

@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { Preferences, preferencesBootScript } from "../components/Preferences";
 
 function NotFoundComponent() {
   return (
@@ -81,14 +82,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "LectureSight" },
+      { name: "description", content: "An accessible lecture player that adds audio descriptions of on-screen visuals." },
+      { property: "og:title", content: "LectureSight" },
+      { property: "og:description", content: "An accessible lecture player that adds audio descriptions of on-screen visuals." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
@@ -96,6 +95,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Lexend:wght@400;600&display=swap",
+      },
     ],
   }),
   shellComponent: RootShell,
@@ -106,8 +111,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: preferencesBootScript }} />
         <HeadContent />
       </head>
       <body>
@@ -118,13 +124,56 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+const navItems = [
+  { to: "/", label: "Library" },
+  { to: "/evidence", label: "Evidence" },
+  { to: "/about", label: "About" },
+] as const;
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-md bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:absolute focus:left-4 focus:top-4"
+      >
+        Skip to main content
+      </a>
+      <div className="flex min-h-screen flex-col">
+        <header className="border-b-2 border-border">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-4">
+            <Link to="/" className="text-2xl font-bold text-foreground">
+              LectureSight
+            </Link>
+            <nav aria-label="Main">
+              <ul className="flex flex-wrap gap-1">
+                {navItems.map((item) => (
+                  <li key={item.to}>
+                    <Link
+                      to={item.to}
+                      activeOptions={{ exact: true }}
+                      className="inline-flex min-h-11 items-center rounded-md px-3 text-foreground underline-offset-4 hover:underline aria-[current=page]:font-bold aria-[current=page]:underline"
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <Preferences />
+          </div>
+        </header>
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-5 py-10">
+          <Outlet />
+        </main>
+        <footer className="border-t-2 border-border">
+          <div className="mx-auto max-w-5xl px-5 py-6 text-muted-foreground">
+            LectureSight plays pre-made descriptions. It does not replace professional audio describers.
+          </div>
+        </footer>
+      </div>
     </QueryClientProvider>
   );
 }
