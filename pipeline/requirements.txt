@@ -1,0 +1,16 @@
+# Core offline pipeline dependencies (pinned for reproducible Google Colab runs)
+PyYAML==6.0.2
+Pillow==11.1.0
+numpy==2.2.4
+jsonschema==4.23.0
+httpx==0.28.1
+
+# Offline ML & media models (Google Colab free T4 tier)
+faster-whisper==1.1.1
+scenedetect[opencv]==0.6.5.2
+pytesseract==0.3.13
+piper-tts==1.2.0
+transformers==4.49.0
+accelerate==1.4.0
+bitsandbytes==0.45.3
+qwen-vl-utils==0.0.10
