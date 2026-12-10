@@ -4,6 +4,7 @@ import type { Description, PackManifest } from "@/types/pack";
 
 function read(key: string): unknown {
   try {
+    if (typeof window === "undefined") return null;
     const raw = window.localStorage.getItem(key);
     return raw === null ? null : (JSON.parse(raw) as unknown);
   } catch {
@@ -13,6 +14,7 @@ function read(key: string): unknown {
 
 function write(key: string, value: unknown): boolean {
   try {
+    if (typeof window === "undefined") return false;
     window.localStorage.setItem(key, JSON.stringify(value));
     return true;
   } catch {
@@ -29,10 +31,11 @@ export const DEFAULT_SETTINGS: DescriptionSettings = { mode: "off", level: "all"
 const SETTINGS_KEY = "lecturesight-description-settings";
 
 export function validateSettings(raw: unknown): DescriptionSettings {
-  if (typeof raw !== "object" || raw === null) return DEFAULT_SETTINGS;
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return DEFAULT_SETTINGS;
   const r = raw as Record<string, unknown>;
   const mode = DESCRIPTION_MODES.find((m) => m === r["mode"]) ?? DEFAULT_SETTINGS.mode;
-  const level: DescriptionLevel = r["level"] === "essential" ? "essential" : "all";
+  const level: DescriptionLevel =
+    r["level"] === "essential" || r["level"] === "all" ? r["level"] : DEFAULT_SETTINGS.level;
   return { mode, level };
 }
 

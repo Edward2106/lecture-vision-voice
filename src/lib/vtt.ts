@@ -16,13 +16,45 @@ export function parseVttTime(s: string): number | null {
   return Number(h ?? 0) * 3600 + Number(mm) * 60 + Number(ss) + Number(ms) / 1000;
 }
 
-const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&nbsp;": "\u00a0", "&lrm;": "", "&rlm;": "", "&quot;": '"', "&apos;": "'" };
+const ENTITIES: Record<string, string> = {
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&nbsp;": "\u00a0",
+  "&lrm;": "",
+  "&rlm;": "",
+  "&quot;": '"',
+  "&apos;": "'",
+  "&ndash;": "–",
+  "&mdash;": "—",
+  "&hellip;": "…",
+  "&lsquo;": "‘",
+  "&rsquo;": "’",
+  "&ldquo;": "“",
+  "&rdquo;": "”",
+};
 
-/** Strips cue markup (<v Speaker>, <b>, timestamps) and decodes basic entities. Output is plain text. */
+const VTT_TAG = /<(?:\/?[a-zA-Z][^>]*|\d+:(?:[0-5]\d:)?[0-5]\d\.\d{3})>/g;
+const VTT_ENTITY = /&(?:(amp|lt|gt|nbsp|lrm|rlm|quot|apos|ndash|mdash|hellip|lsquo|rsquo|ldquo|rdquo)|#(\d+)|#x([0-9a-fA-F]+));/g;
+
+function decodeCodePoint(cp: number, fallback: string): string {
+  if (!Number.isInteger(cp) || cp <= 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) return fallback;
+  return String.fromCodePoint(cp);
+}
+
+/**
+ * Strips valid WebVTT cue markup (`<v Speaker>`, `<b>`, `</c>`, `<00:01.000>`) without deleting
+ * math inequalities like `0 < x and x > 1`, and decodes named/numeric entities in one pass.
+ */
 export function cueText(raw: string): string {
   return raw
-    .replace(/<[^>]*>/g, "")
-    .replace(/&(amp|lt|gt|nbsp|lrm|rlm|quot|apos);/g, (e) => ENTITIES[e] ?? e)
+    .replace(VTT_TAG, "")
+    .replace(VTT_ENTITY, (full, named?: string, dec?: string, hex?: string) => {
+      if (named !== undefined) return ENTITIES[full] ?? full;
+      if (dec !== undefined) return decodeCodePoint(Number.parseInt(dec, 10), full);
+      if (hex !== undefined) return decodeCodePoint(Number.parseInt(hex, 16), full);
+      return full;
+    })
     .trim();
 }
 
@@ -31,7 +63,7 @@ export function parseVtt(source: string): VttResult {
   if (!/^WEBVTT(?:[ \t][^\n]*)?(?:\n|$)/.test(text)) {
     return { ok: false, error: "The captions file is not a valid WebVTT file." };
   }
-  const blocks = text.split(/\n[ \t]*\n/).slice(1);
+  const blocks = text.split(/\n(?:[ \t]*\n)+/).slice(1);
   const cues: Cue[] = [];
   for (const block of blocks) {
     const lines = block.split("\n").filter((l, i) => i > 0 || l.trim() !== "");

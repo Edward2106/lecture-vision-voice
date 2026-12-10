@@ -7,7 +7,32 @@ const FONT_KEY = "lecturesight-font";
 /** Runs before paint (inlined in <head>) so the saved theme applies without a flash. */
 export const preferencesBootScript = `(function(){try{var t=localStorage.getItem("${THEME_KEY}");var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);if(localStorage.getItem("${FONT_KEY}")==="lexend")document.documentElement.classList.add("font-lexend");}catch(e){}})();`;
 
+function safeGetItem(key: string): string | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeSetItem(key: string, value: string): void {
+  try {
+    if (typeof window !== "undefined") window.localStorage.setItem(key, value);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function safeRemoveItem(key: string): void {
+  try {
+    if (typeof window !== "undefined") window.localStorage.removeItem(key);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 function applyTheme(theme: Theme) {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
   const dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark);
 }
@@ -20,12 +45,12 @@ export function Preferences() {
   const [lexend, setLexend] = useState(false);
 
   useEffect(() => {
-    const t = localStorage.getItem(THEME_KEY);
+    const t = safeGetItem(THEME_KEY);
     if (t === "light" || t === "dark") setTheme(t);
-    setLexend(localStorage.getItem(FONT_KEY) === "lexend");
+    setLexend(safeGetItem(FONT_KEY) === "lexend");
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => {
-      const saved = localStorage.getItem(THEME_KEY);
+      const saved = safeGetItem(THEME_KEY);
       if (saved !== "light" && saved !== "dark") applyTheme("system");
     };
     mq.addEventListener("change", onChange);
@@ -35,15 +60,15 @@ export function Preferences() {
   const cycleTheme = () => {
     const next: Theme = theme === "system" ? "light" : theme === "light" ? "dark" : "system";
     setTheme(next);
-    if (next === "system") localStorage.removeItem(THEME_KEY);
-    else localStorage.setItem(THEME_KEY, next);
+    if (next === "system") safeRemoveItem(THEME_KEY);
+    else safeSetItem(THEME_KEY, next);
     applyTheme(next);
   };
 
   const toggleFont = () => {
     const next = !lexend;
     setLexend(next);
-    localStorage.setItem(FONT_KEY, next ? "lexend" : "atkinson");
+    safeSetItem(FONT_KEY, next ? "lexend" : "atkinson");
     document.documentElement.classList.toggle("font-lexend", next);
   };
 

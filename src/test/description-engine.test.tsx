@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { useAnnouncer } from "@/hooks/useAnnouncer";
 import { useDescriptionEngine, type EngineOptions } from "@/hooks/useDescriptionEngine";
 import type { EffectiveDescription } from "@/lib/storage";
@@ -27,8 +27,8 @@ interface MockVideo {
   el: HTMLVideoElement;
   setTime: (t: number) => void;
   setSeeking: (s: boolean) => void;
-  playMock: ReturnType<typeof vi.fn>;
-  pauseMock: ReturnType<typeof vi.fn>;
+  playMock: Mock<() => Promise<void>>;
+  pauseMock: Mock<() => void>;
   emit: (event: string) => void;
 }
 
@@ -155,7 +155,7 @@ class FakeUtterance {
 
 interface FakeSpeechController {
   utterances: FakeUtterance[];
-  cancelMock: ReturnType<typeof vi.fn>;
+  cancelMock: Mock<() => void>;
   setVoices: (voices: Partial<SpeechSynthesisVoice>[]) => void;
   emitVoicesChanged: () => void;
 }

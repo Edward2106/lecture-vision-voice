@@ -44,7 +44,7 @@ function WatchBody({ id, manifest, skipped }: { id: string; manifest: PackManife
       <h1 className="text-4xl font-bold">{manifest.lecture.title}</h1>
       {manifest.lecture.mock && <div className="mt-4"><MockBanner /></div>}
       {skipped > 0 && <p className="mt-4">{skipped} malformed entries in the pack were skipped.</p>}
-      <Player id={id} manifest={manifest} />
+      <Player key={id} id={id} manifest={manifest} />
     </>
   );
 }

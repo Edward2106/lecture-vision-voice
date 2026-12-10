@@ -58,6 +58,10 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
 
   useEffect(() => {
     let live = true;
+    setVideoCheck("checking");
+    setVideoError(false);
+    setCues(null);
+    setCaptionsError(null);
     void assetExists(packUrl(id, files.video)).then((ok) => live && setVideoCheck(ok ? "present" : "missing"));
     void (async () => {
       try {
@@ -66,7 +70,13 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
         if (!res.ok || text.trimStart().startsWith("<")) throw new Error("missing");
         const r = parseVtt(text);
         if (!live) return;
-        if (r.ok) setCues(r.cues); else { setCues([]); setCaptionsError(r.error); }
+        if (r.ok) {
+          setCaptionsError(null);
+          setCues(r.cues);
+        } else {
+          setCues([]);
+          setCaptionsError(r.error);
+        }
       } catch {
         if (live) { setCues([]); setCaptionsError(`No captions were found at ${packUrl(id, files.captions)}.`); }
       }
@@ -78,7 +88,7 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
   const videoOk = videoCheck === "present" && !videoError;
 
   const engine = useDescriptionEngine({
-    videoRef, enabled: videoOk, descriptions, mode: settings.mode, level: settings.level, lang: lecture.lang,
+    videoRef, enabled: videoOk, packId: id, volume, descriptions, mode: settings.mode, level: settings.level, lang: lecture.lang,
     resolveAudioUrl: (f) => packUrl(id, f), announce: announcer.say, cancelAnnouncements: announcer.cancel,
     onStatus: setStatus, onError: setStatus,
   });
@@ -109,8 +119,15 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
   const seek = useCallback((t: number) => {
     const v = videoRef.current;
     if (!v) return;
-    v.currentTime = Math.min(Math.max(0, t), Number.isFinite(v.duration) ? v.duration : t);
-  }, []);
+    const upper = Number.isFinite(v.duration) ? v.duration : Number.isFinite(duration) && duration > 0 ? duration : Math.max(0, t);
+    const clamped = Math.min(Math.max(0, t), upper);
+    v.currentTime = clamped;
+    setTime(clamped);
+  }, [duration]);
+  const seekBy = useCallback((delta: number) => {
+    const current = videoRef.current ? videoRef.current.currentTime : time;
+    seek(current + delta);
+  }, [seek, time]);
   const togglePlay = () => {
     const v = videoRef.current;
     if (!v) return;
@@ -120,10 +137,16 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
   const toggleMute = () => {
     const v = videoRef.current;
     if (!v) return;
-    v.muted = !v.muted;
-    setStatus(v.muted ? "Muted." : "Unmuted.");
+    const next = !v.muted;
+    v.muted = next;
+    setMuted(next);
+    setStatus(next ? "Muted." : "Unmuted.");
   };
   const toggleCaptions = () => {
+    if (captionsError) {
+      setStatus("Captions are not available for this lecture.");
+      return;
+    }
     setCaptionsOn((c) => { setStatus(c ? "Captions off." : "Captions on."); return !c; });
   };
   const fullscreen = () => {
@@ -135,12 +158,19 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
     const el = e.target as HTMLElement;
-    if (el.closest("input, textarea, select, [contenteditable='true'], [role='slider'], [role='dialog']")) return;
+    if (!e.currentTarget.contains(el)) return;
+    if (
+      el.closest(
+        "textarea, select, [contenteditable='true'], [role='slider'], [role='dialog'], input:not([type='radio']):not([type='checkbox']):not([type='button'])",
+      )
+    ) {
+      return;
+    }
     const k = e.key;
-    if (k === " " && el.closest("button, a, [role='tab']")) return; // let native activation happen
+    if (k === " " && el.closest("button, a, [role='tab'], input[type='radio'], input[type='checkbox']")) return; // let native activation happen
     const media = videoOk;
     const actions: Record<string, () => void> = {
-      " ": togglePlay, k: togglePlay, j: () => seek(time - 10), l: () => seek(time + 10),
+      " ": togglePlay, k: togglePlay, j: () => seekBy(-10), l: () => seekBy(10),
       m: toggleMute, c: toggleCaptions, d: toggleDescriptions, "?": () => setHelpOpen(true),
     };
     const key = k === "?" ? "?" : k.toLowerCase();
@@ -197,7 +227,7 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
               </ErrorNotice>
             )}
             {videoCheck === "present" && !videoError && (
-              <video ref={videoRef} src={packUrl(id, files.video)} preload="metadata" playsInline
+              <video ref={videoRef} src={packUrl(id, files.video)} preload="metadata" playsInline muted={muted}
                 className="aspect-video w-full bg-black" aria-label={`Video: ${lecture.title}`}
                 onClick={togglePlay}
                 onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
@@ -211,7 +241,16 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
               </video>
             )}
             {engine.active && settings.mode !== "text" && (
-              <p className="mt-2 rounded-md border-2 border-border p-2"><span className="font-bold">Describing:</span> {engine.active.confidence_label === "uncertain" ? "Possibly: " : ""}{engine.active.text}</p>
+              <p className="mt-2 rounded-md border-2 border-border p-2">
+                <span className="font-bold">Describing:</span>{" "}
+                {engine.active.confidence_label === "uncertain" && (
+                  <span className="mr-1.5 inline-block rounded border border-border px-1.5 py-0.5 text-xs font-bold">
+                    Uncertain
+                  </span>
+                )}
+                {engine.active.confidence_label === "uncertain" ? "Possibly: " : ""}
+                {engine.active.text}
+              </p>
             )}
 
             <div className="mt-3 space-y-3">
@@ -224,8 +263,8 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
               <p aria-hidden="true" className="tabular-nums">{formatTime(time)} / {formatTime(duration)}</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={btn} onClick={togglePlay} disabled={!videoOk}>{playing ? "Pause" : "Play"}</button>
-                <button type="button" className={btn} onClick={() => seek(time - 10)} disabled={!videoOk}>Back 10 s</button>
-                <button type="button" className={btn} onClick={() => seek(time + 10)} disabled={!videoOk}>Forward 10 s</button>
+                <button type="button" className={btn} onClick={() => seekBy(-10)} disabled={!videoOk}>Back 10 s</button>
+                <button type="button" className={btn} onClick={() => seekBy(10)} disabled={!videoOk}>Forward 10 s</button>
                 <button type="button" className={btn} onClick={toggleMute} disabled={!videoOk} aria-pressed={muted}>Mute</button>
                 <button type="button" className={btn} onClick={toggleCaptions} disabled={!videoOk || !!captionsError} aria-pressed={captionsOn}>Captions</button>
                 <button type="button" className={btn} onClick={fullscreen} disabled={!videoOk}>Fullscreen</button>
@@ -310,7 +349,16 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
               <ol className="mt-3 space-y-3">
                 {shown.map((d) => (
                   <li key={d.id} className="rounded-md border-2 border-border p-3" aria-current={engine.active?.id === d.id ? "true" : undefined}>
-                    <p><span className="font-bold">At {formatTime(d.t)}:</span> {d.text}</p>
+                    <p>
+                      <span className="font-bold">At {formatTime(d.t)}:</span>{" "}
+                      {d.confidence_label === "uncertain" && (
+                        <span className="mr-1.5 inline-block rounded border border-border px-1.5 py-0.5 text-xs font-bold">
+                          Uncertain
+                        </span>
+                      )}
+                      {d.confidence_label === "uncertain" ? "Possibly: " : ""}
+                      {d.text}
+                    </p>
                     <p className="mt-1 text-sm">
                       {d.priority === 1 ? "Essential" : "Extra detail"} · {d.placement === "pause" ? "pauses video" : "plays in a gap"}
                       {d.confidence_label === "uncertain" && " · Marked uncertain (spoken with “Possibly:”)"}
@@ -333,7 +381,7 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
                     <li key={`${s.t}-${i}`} className="rounded-md border-2 border-border p-3">
                       <img src={packUrl(id, s.thumb)} alt="" className="w-full rounded-sm border border-border" loading="lazy" />
                       <p className="mt-2"><span className="font-bold">Slide {i + 1}, at {formatTime(s.t)}. Text on slide:</span> {s.ocr_text}</p>
-                      <button type="button" className={`${btn} mt-2`} disabled={!videoOk} onClick={() => seek(s.t)}>Go to {formatTime(s.t)}</button>
+                      <button type="button" className={`${btn} mt-2`} disabled={!videoOk} onClick={() => seek(s.t)} aria-label={`Go to slide ${i + 1} at ${formatTime(s.t)}`}>Go to {formatTime(s.t)}</button>
                     </li>
                   ))}
                 </ol>
