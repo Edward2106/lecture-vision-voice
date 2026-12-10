@@ -48,12 +48,13 @@ describe("Python offline pipeline -> Web parser compatibility (TEST FIXTURE)", (
 import json, sys
 from pathlib import Path
 from PIL import Image, ImageDraw
+from eval.runner import run_evaluation
 from pipeline.asr import compute_silences
 from pipeline.config import PipelineConfig
 from pipeline.orchestrator import build_lecture_pack
 from pipeline.schemas import (
     IngestResult, OCRBox, SlideFrame, SlideOCR, TranscriptResult,
-    TranscriptSegment, WordTimestamp, validate_evidence_json,
+    TranscriptSegment, WordTimestamp,
 )
 from pipeline.tts import SilentWavTTS, write_silent_pcm_wav
 
@@ -117,7 +118,8 @@ class FakeLLM:
         return "Equation: y equals beta zero plus beta one times x."
 
 cfg = PipelineConfig(cache_dir=str(tmp / "cache"), runs_dir=str(tmp / "runs"))
-pack_dir = tmp / "fixture-pack"
+packs_root = tmp / "packs"
+pack_dir = packs_root / "fixture-pack"
 build_lecture_pack(
     video, pack_dir, cfg,
     pack_id="fixture-pack",
@@ -132,33 +134,49 @@ build_lecture_pack(
     tts_provider=SilentWavTTS(fixed_durations={"gap_0001": 2.0}),
 )
 
-# Also emit a toy TEST FIXTURE evidence.json in tmp (never in public/ or eval/results/)
-evidence = {
-    "schema_version": 1,
-    "generated_at": "2026-12-11T00:00:00Z",
-    "n_clips": 1,
-    "n_gold_items": 2,
-    "detection": {
-        "pipeline": {"precision": 1.0, "recall": 0.5, "f1": 0.6667},
-        "baseline": {"name": "Lexical deixis rules only", "precision": 0.5, "recall": 0.5, "f1": 0.5},
-    },
-    "grounding_rate": 1.0,
-    "gap_fit_rate": 1.0,
-    "qa_proxy": {
-        "with_descriptions": 1.0,
-        "without_descriptions": 0.5,
-        "n_questions": 2,
-        "judge": "Exact multiple-choice index match (TEST FIXTURE)",
-    },
-    "notes": "TEST FIXTURE toy evaluation cross-check; not real benchmark results.",
+# Run actual eval.runner.run_evaluation on a toy TEST FIXTURE gold set in tmp (never in public/ or eval/results/)
+gold_dir = tmp / "gold"
+gold_dir.mkdir(parents=True, exist_ok=True)
+gold = {
+    "template": False,
+    "clip_id": "fixture-pack",
+    "annotator": "TEST FIXTURE",
+    "visual_moments": [
+        {"t_start": 1.5, "t_end": 3.8, "referent_type": "equation", "note": "TEST FIXTURE formula"}
+    ],
+    "qa_items": [
+        {
+            "question": "Which coefficient multiplies x?",
+            "options": ["beta zero", "beta one"],
+            "answer_index": 1,
+            "requires": "slide_only",
+            "t": 2.5,
+        }
+    ],
 }
-validate_evidence_json(evidence)
-(tmp / "evidence.json").write_text(json.dumps(evidence), encoding="utf-8")
+(gold_dir / "fixture-pack.json").write_text(json.dumps(gold), encoding="utf-8")
+
+class FakeQALLM:
+    provider_id = "fake_qa"
+    model_name = "fake-qa"
+    def generate_text(self, sys_p, usr_p):
+        return '{"answer_index": 1}' if "beta one" in usr_p.split("=== MULTIPLE-CHOICE")[0] else '{"answer_index": 0}'
+
+eval_res = run_evaluation(
+    cfg,
+    gold_dir=gold_dir,
+    packs_dir=packs_root,
+    results_root=tmp / "eval_results",
+    run_id="compat_run",
+    publish=False,
+    qa_llm_provider=FakeQALLM(),
+)
+(tmp / "evidence.json").write_text(eval_res.evidence_path.read_text(encoding="utf-8"), encoding="utf-8")
 `;
 
     execFileSync(py!, ["-c", script, tmpRoot], { cwd: REPO_ROOT, stdio: "pipe" });
 
-    const packDir = path.join(tmpRoot, "fixture-pack");
+    const packDir = path.join(tmpRoot, "packs", "fixture-pack");
     const manifestText = readFileSync(path.join(packDir, "manifest.json"), "utf8");
     const parsed = parseManifest(JSON.parse(manifestText));
     expect(parsed.ok).toBe(true);
@@ -210,12 +228,14 @@ validate_evidence_json(evidence)
     });
     expect(await validAsset(audioResp, "audio", manifest)).toBe(true);
 
-    // Evidence validator check
+    // Evidence validator check (produced by eval.runner.run_evaluation)
     const evidenceRaw = JSON.parse(readFileSync(path.join(tmpRoot, "evidence.json"), "utf8"));
     const ev = parseEvidence(evidenceRaw);
     expect(ev).not.toBeNull();
     expect(ev?.clips).toBe(1);
-    expect(ev?.gold).toBe(2);
-    expect(ev?.pipeline).toEqual([1.0, 0.5, 0.6667]);
+    expect(ev?.gold).toBe(1);
+    expect(ev?.pipeline).toEqual([1.0, 1.0, 1.0]);
+    expect(ev?.withDescriptions).toBe(1.0);
+    expect(ev?.withoutDescriptions).toBe(0.0);
   });
 });
