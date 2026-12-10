@@ -289,7 +289,7 @@ This file is generated from the actual installed dependency tree in `web/node_mo
 | `eslint-config-prettier` | `10.1.8` | [https://github.com/prettier/eslint-config-prettier](https://github.com/prettier/eslint-config-prettier) |
 | `eslint-plugin-prettier` | `5.5.6` | [https://github.com/prettier/eslint-plugin-prettier](https://github.com/prettier/eslint-plugin-prettier) |
 | `eslint-plugin-react-hooks` | `5.2.0` | [https://github.com/facebook/react](https://github.com/facebook/react) |
-| `eslint-plugin-react-refresh` | `0.4.26` | [github:ArnaudBarre/eslint-plugin-react-refresh](github:ArnaudBarre/eslint-plugin-react-refresh) |
+| `eslint-plugin-react-refresh` | `0.4.26` | [https://github.com/ArnaudBarre/eslint-plugin-react-refresh](https://github.com/ArnaudBarre/eslint-plugin-react-refresh) |
 | `estree-walker` | `3.0.3` | [https://github.com/Rich-Harris/estree-walker](https://github.com/Rich-Harris/estree-walker) |
 | `eventemitter3` | `4.0.7` | [https://github.com/primus/eventemitter3](https://github.com/primus/eventemitter3) |
 | `exsolve` | `1.1.1` | [https://github.com/unjs/exsolve](https://github.com/unjs/exsolve) |
