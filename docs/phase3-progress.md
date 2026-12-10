@@ -1,4 +1,11 @@
 # Phase 3 recovery
+
+**Final status · 10 December 2026. Tasks 1–9 are complete.** The verified application commit on `phase3` is `72b5a25`. The final documentation commit can be identified with `git log -1 --oneline -- docs/phase3-verification-report.md`.
+
+The complete final suites passed 83 Vitest tests and 12 Chromium tests, including six production tests. TypeScript, the default production build and the local Nitro production build exited 0. There are no outstanding automated checks. Real assistive technology, pipeline media, physical-device installation and human Vietnamese language review remain on the [verification checklist](phase3-verification-report.md).
+
+## Recovery history
+
 Branch phase3 began at f97740a. Tasks 1–4 confirmed in history. No staged changes. Inherited five modified files (fixture generator, Player, pack loader, generated route tree and pack types) and two untracked low-bandwidth implementation/test files.
 Baseline: 59/60 Vitest passed. The saved preference was read after a video HEAD request. TypeScript and production build exited 0.
 Task 5 implemented. 65 unit tests, TypeScript, build and Chromium audio playback with zero video requests passed. Next: Task 6 evidence. Tasks 7-9 pending.
