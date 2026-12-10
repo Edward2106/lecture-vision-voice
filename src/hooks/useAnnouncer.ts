@@ -13,7 +13,11 @@ export function useAnnouncer() {
   const pump = useCallback(() => {
     if (timer.current !== null) return;
     const next = queue.current.shift();
-    if (next === undefined) return;
+    if (next === undefined) {
+      current.current = "";
+      setMessage("");
+      return;
+    }
     current.current = next;
     setMessage(next);
     const hold = Math.min(12000, 1500 + next.length * 60);
@@ -25,9 +29,11 @@ export function useAnnouncer() {
 
   const say = useCallback(
     (text: string) => {
-      if (text === current.current && timer.current !== null) return;
-      if (queue.current.includes(text)) return;
-      queue.current.push(text);
+      const trimmed = text.trim();
+      if (trimmed === "") return;
+      if (trimmed === current.current && timer.current !== null) return;
+      if (queue.current.includes(trimmed)) return;
+      queue.current.push(trimmed);
       pump();
     },
     [pump],

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import {
+  effectiveVolume,
   enqueue,
   eligibleDescriptions,
   initialCursor,
@@ -16,42 +17,121 @@ import {
 } from "@/lib/scheduler";
 import type { EffectiveDescription } from "@/lib/storage";
 
-type StepResult = "done" | "aborted" | "failed" | "unavailable";
+/**
+ * Playback & scheduling policies enforced by `useDescriptionEngine`:
+ *
+ * 1. `t = 0`: `initialCursor()` starts at `{ t: 0, inclusive: true }`, so a description at `t = 0`
+ *    fires immediately once playback starts (`playing` / `timeupdate`), then advances to `inclusive: false`.
+ * 2. Exact seek target: `seekCursor(target)` uses `{ t: target, inclusive: true }`. Seeking to `d.t`
+ *    fires `d` once when playback runs at or crosses `target` (immediately if seeking while playing,
+ *    or upon pressing Play if seeking while paused).
+ * 3. Forward / backward seek: `seeking` and `seeked` cancel active/queued work and reset the cursor to
+ *    `seekCursor(video.currentTime)`. Forward seeks never replay skipped items; backward seeks allow
+ *    later crossings to fire again.
+ * 4. Duplicate suppression: `enqueue` excludes IDs already in `queue` OR currently active (`activeId`),
+ *    and `tick` sets `inclusive: false` at `now` so repeated `timeupdate` events at the same timestamp
+ *    never double-fire.
+ * 5. Overlap & collision serialization: only one description runs at a time (`busy`). Consecutive
+ *    `pauseVideo` items keep the video paused across the batch without play/pause thrashing; `gap` and
+ *    `pause` collisions run FIFO without speaking simultaneously.
+ * 6. Queue cancellation: `cancelAll()` aborts active audio/speech/timers, clears `queue`, clears polite
+ *    announcements, and restores volume on seek, user pause, video ended, mode change, detail-level
+ *    change, pack change, disable, and unmount.
+ * 7. Mid-description user Play / Pause: automatic resume occurs only if the video was playing before the
+ *    engine paused it and the user neither paused nor sought. Pressing Play mid-description switches to
+ *    ducked playback while finishing; pressing Pause mid-description cancels active/queued descriptions
+ *    and keeps the video paused.
+ * 8. Volume ducking: `video.volume` is always derived from the user's latest chosen `volume` (including
+ *    changes made while ducked) and synchronously restored on completion, error, cancel, and unmount.
+ * 9. Autoplay & local TTS fallbacks: `NotAllowedError` from `audio.play()` degrades directly to the
+ *    polite text-announcement path with a status notice. Missing/failed audio degrades to local-only
+ *    `speechSynthesis` (`localService === true`, waiting briefly for late `voiceschanged`), which in
+ *    turn degrades to text announcement if unavailable or failed.
+ */
+
+type StepResult = "done" | "aborted" | "failed" | "unavailable" | "not-allowed";
+
+const VOICE_LOAD_TIMEOUT_MS = 500;
 
 function waitAbortable(ms: number, signal: AbortSignal): Promise<StepResult> {
   return new Promise((resolve) => {
     if (signal.aborted) return resolve("aborted");
-    const id = setTimeout(() => resolve("done"), ms);
-    signal.addEventListener("abort", () => {
+    const onAbort = () => {
       clearTimeout(id);
       resolve("aborted");
-    }, { once: true });
+    };
+    const id = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve("done");
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
   });
 }
 
-function speak(text: string, lang: string, signal: AbortSignal): Promise<StepResult> {
+function loadVoices(synth: SpeechSynthesis, signal: AbortSignal): Promise<SpeechSynthesisVoice[]> {
+  const initial = synth.getVoices();
+  if (initial.length > 0 || signal.aborted) return Promise.resolve(initial);
+  if (typeof synth.addEventListener !== "function") return Promise.resolve(initial);
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      synth.removeEventListener("voiceschanged", onVoices);
+      signal.removeEventListener("abort", finish);
+      resolve(synth.getVoices());
+    };
+    const onVoices = () => {
+      if (synth.getVoices().length > 0) finish();
+    };
+    const timer = setTimeout(finish, VOICE_LOAD_TIMEOUT_MS);
+    synth.addEventListener("voiceschanged", onVoices);
+    signal.addEventListener("abort", finish, { once: true });
+  });
+}
+
+async function speak(text: string, lang: string, signal: AbortSignal): Promise<StepResult> {
+  if (signal.aborted) return "aborted";
+  if (typeof window === "undefined" || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+    return "unavailable";
+  }
+  const synth = window.speechSynthesis;
+  const voices = await loadVoices(synth, signal);
+  if (signal.aborted) return "aborted";
+  const voice = pickLocalVoice(voices, lang);
+  if (!voice) return "unavailable";
+
   return new Promise((resolve) => {
     if (signal.aborted) return resolve("aborted");
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return resolve("unavailable");
-    const voice = pickLocalVoice(window.speechSynthesis.getVoices(), lang);
-    if (!voice) return resolve("unavailable");
     const u = new SpeechSynthesisUtterance(text);
     u.voice = voice;
     u.lang = voice.lang;
     let settled = false;
+    const maxSpeechMs = Math.max(8000, text.length * 150 + 4000);
     const finish = (r: StepResult) => {
-      if (!settled) {
-        settled = true;
-        resolve(r);
-      }
+      if (settled) return;
+      settled = true;
+      clearTimeout(safetyTimer);
+      signal.removeEventListener("abort", onAbort);
+      resolve(r);
     };
+    const onAbort = () => {
+      synth.cancel();
+      finish("aborted");
+    };
+    const safetyTimer = setTimeout(() => {
+      synth.cancel();
+      finish("failed");
+    }, maxSpeechMs);
     u.onend = () => finish("done");
     u.onerror = () => finish(signal.aborted ? "aborted" : "failed");
-    signal.addEventListener("abort", () => {
-      window.speechSynthesis.cancel();
-      finish("aborted");
-    }, { once: true });
-    window.speechSynthesis.speak(u);
+    signal.addEventListener("abort", onAbort, { once: true });
+    try {
+      synth.speak(u);
+    } catch {
+      finish(signal.aborted ? "aborted" : "failed");
+    }
   });
 }
 
@@ -63,15 +143,36 @@ function playAudio(url: string, signal: AbortSignal): Promise<StepResult> {
     const finish = (r: StepResult) => {
       if (settled) return;
       settled = true;
+      signal.removeEventListener("abort", onAbort);
       audio.pause();
       audio.removeAttribute("src");
-      audio.load();
+      try {
+        audio.load();
+      } catch {
+        /* ignore cleanup errors in non-browser/mocked Audio */
+      }
       resolve(r);
     };
-    audio.addEventListener("ended", () => finish("done"));
-    audio.addEventListener("error", () => finish("failed"));
-    signal.addEventListener("abort", () => finish("aborted"), { once: true });
-    audio.play().catch(() => finish(signal.aborted ? "aborted" : "failed"));
+    const onAbort = () => finish("aborted");
+    audio.addEventListener("ended", () => finish("done"), { once: true });
+    audio.addEventListener("error", () => finish(signal.aborted ? "aborted" : "failed"), { once: true });
+    signal.addEventListener("abort", onAbort, { once: true });
+    try {
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch((err: unknown) => {
+          if (signal.aborted) return finish("aborted");
+          const name = typeof err === "object" && err !== null && "name" in err ? String((err as { name: unknown }).name) : "";
+          finish(name === "NotAllowedError" ? "not-allowed" : "failed");
+        });
+      }
+    } catch (err: unknown) {
+      if (signal.aborted) finish("aborted");
+      else {
+        const name = typeof err === "object" && err !== null && "name" in err ? String((err as { name: unknown }).name) : "";
+        finish(name === "NotAllowedError" ? "not-allowed" : "failed");
+      }
+    }
   });
 }
 
@@ -79,6 +180,10 @@ export interface EngineOptions {
   videoRef: RefObject<HTMLVideoElement | null>;
   /** False when no playable video: the engine then stays idle. */
   enabled: boolean;
+  /** Optional pack identifier so switching packs resets cursor and cancels work even if mode/level stay the same. */
+  packId?: string;
+  /** User's chosen volume (0..1). When provided, the engine synchronously applies ducking and restores on cancel/unmount. */
+  volume?: number;
   descriptions: readonly EffectiveDescription[];
   mode: DescriptionMode;
   level: DescriptionLevel;
@@ -97,6 +202,11 @@ export function useDescriptionEngine(o: EngineOptions) {
   const [ducked, setDucked] = useState(false);
   const [active, setActive] = useState<EffectiveDescription | null>(null);
 
+  const duckedRef = useRef(false);
+  const activeIdRef = useRef<string | null>(null);
+  const userVolumeRef = useRef(o.volume ?? 1);
+  userVolumeRef.current = o.volume ?? 1;
+
   const cursor = useRef<Cursor>(initialCursor());
   const queue = useRef<EffectiveDescription[]>([]);
   const busy = useRef(false);
@@ -104,7 +214,42 @@ export function useDescriptionEngine(o: EngineOptions) {
   const controller = useRef<AbortController | null>(null);
   const seeking = useRef(false);
   const internalPause = useRef(false);
+  const internalPlay = useRef(false);
+  const pausedByEngine = useRef(false);
   const resumeAllowed = useRef(false);
+
+  const syncVolume = useCallback((isDucked: boolean) => {
+    duckedRef.current = isDucked;
+    setDucked(isDucked);
+    const v = opts.current.videoRef.current;
+    if (v && opts.current.volume !== undefined) {
+      v.volume = effectiveVolume(userVolumeRef.current, isDucked);
+    }
+  }, []);
+
+  // Keep video.volume in sync whenever user changes volume (including mid-ducking).
+  useEffect(() => {
+    const v = o.videoRef.current;
+    if (v && o.volume !== undefined) {
+      v.volume = effectiveVolume(o.volume, duckedRef.current);
+    }
+  }, [o.volume, o.enabled, o.videoRef]);
+
+  // Prime local speechSynthesis voice discovery in browsers that load voices lazily.
+  useEffect(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.getVoices();
+      } catch {
+        /* ignore */
+      }
+    }
+  }, []);
+
+  const setActiveItem = useCallback((item: EffectiveDescription | null) => {
+    activeIdRef.current = item?.id ?? null;
+    setActive(item);
+  }, []);
 
   const cancelAll = useCallback(() => {
     generation.current += 1;
@@ -112,68 +257,123 @@ export function useDescriptionEngine(o: EngineOptions) {
     controller.current = null;
     queue.current = [];
     busy.current = false;
+    internalPause.current = false;
+    internalPlay.current = false;
+    pausedByEngine.current = false;
     resumeAllowed.current = false;
-    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        /* ignore */
+      }
+    }
     opts.current.cancelAnnouncements();
-    setDucked(false);
-    setActive(null);
+    syncVolume(false);
+    setActiveItem(null);
+  }, [syncVolume, setActiveItem]);
+
+  const hasQueuedPauseItem = useCallback((): boolean => {
+    const mode = opts.current.mode;
+    return queue.current.some((item) => {
+      const p = planDescription(item, mode, { edited: item.edited });
+      return p !== null && p.pauseVideo;
+    });
   }, []);
 
-  const run = useCallback(async (d: EffectiveDescription, signal: AbortSignal) => {
+  const run = useCallback(async (d: EffectiveDescription, signal: AbortSignal, gen: number) => {
+    const isStale = () => signal.aborted || gen !== generation.current;
     const { mode, lang, resolveAudioUrl, announce, onStatus, onError } = opts.current;
     const video = opts.current.videoRef.current;
     const plan = planDescription(d, mode, { edited: d.edited });
-    if (!plan || !video) return;
+    if (!plan || !video || isStale()) return;
+
     if (plan.announce !== null) {
       announce(plan.announce);
       return;
     }
-    setActive(d);
-    let resume = false;
-    if (plan.pauseVideo && !video.paused) {
-      internalPause.current = true;
-      video.pause();
-      resume = true;
-      resumeAllowed.current = true;
+
+    setActiveItem(d);
+    if (plan.pauseVideo) {
+      syncVolume(false);
+      if (!video.paused) {
+        internalPause.current = true;
+        pausedByEngine.current = true;
+        resumeAllowed.current = true;
+        video.pause();
+        setTimeout(() => {
+          internalPause.current = false;
+        }, 0);
+      }
+    } else if (plan.duck) {
+      syncVolume(true);
     }
-    if (plan.duck) setDucked(true);
+
     const label = spokenText(d);
-    const speakOrShow = async (text: string): Promise<StepResult> => {
-      const r = await speak(text, lang, signal);
+    const holdMs = Math.max(2, d.duration_s) * 1000;
+    const announceAndHold = async (statusMsg: string): Promise<StepResult> => {
+      if (isStale()) return "aborted";
+      onStatus(statusMsg);
+      announce(label);
+      return waitAbortable(holdMs, signal);
+    };
+    const speakOrShow = async (ttsText: string): Promise<StepResult> => {
+      const r = await speak(ttsText, lang, signal);
       if (r === "unavailable" || r === "failed") {
-        onStatus("No on-device voice is available, so the description is shown as text.");
-        announce(text);
-        return waitAbortable(Math.max(2, d.duration_s) * 1000, signal);
+        return announceAndHold("No on-device voice is available, so the description is shown as text.");
       }
       return r;
     };
+
     try {
+      let prefixSpoken = false;
       if (plan.speechPrefix !== null) {
         const r = await speak(plan.speechPrefix, lang, signal);
-        if (r === "aborted") return;
-        if (r !== "done") announce(label);
+        if (isStale() || r === "aborted") return;
+        prefixSpoken = r === "done";
       }
       if (plan.useAudio && d.audio !== null) {
         const r = await playAudio(resolveAudioUrl(d.audio), signal);
-        if (r === "aborted") return;
-        if (r === "failed") {
+        if (isStale() || r === "aborted") return;
+        if (r === "not-allowed") {
+          await announceAndHold("Browser blocked description audio; showing the description as text.");
+        } else if (r === "failed") {
           onStatus(`Audio for the description at ${Math.round(d.t)} seconds could not play; using the on-device voice instead.`);
-          await speakOrShow(label);
+          await speakOrShow(prefixSpoken ? d.text : label);
+        } else if (plan.speechPrefix !== null && !prefixSpoken) {
+          // Audio played, but no local voice could speak "Possibly:" ahead of it — convey uncertainty via live region.
+          announce(label);
         }
       } else if (plan.speechText !== null) {
         await speakOrShow(plan.speechText);
       }
     } finally {
-      setDucked(false);
-      if (!signal.aborted) {
-        setActive(null);
-        if (resume && resumeAllowed.current && video.paused && !video.ended) {
-          video.play().catch(() => onError("The video could not resume. Press Play to continue."));
+      if (!isStale()) {
+        syncVolume(false);
+        setActiveItem(null);
+        const keepPausedForNext = plan.pauseVideo && hasQueuedPauseItem();
+        if (!keepPausedForNext) {
+          const shouldResume = pausedByEngine.current && resumeAllowed.current && video.paused && !video.ended;
+          pausedByEngine.current = false;
+          resumeAllowed.current = false;
+          if (shouldResume) {
+            internalPlay.current = true;
+            const p = video.play();
+            setTimeout(() => {
+              internalPlay.current = false;
+            }, 0);
+            if (p && typeof p.catch === "function") {
+              p.catch(() => {
+                if (gen === generation.current) {
+                  onError("The video could not resume. Press Play to continue.");
+                }
+              });
+            }
+          }
         }
-        resumeAllowed.current = false;
       }
     }
-  }, []);
+  }, [hasQueuedPauseItem, setActiveItem, syncVolume]);
 
   const pump = useCallback(() => {
     const { next, rest } = takeNext(queue.current, busy.current);
@@ -183,7 +383,7 @@ export function useDescriptionEngine(o: EngineOptions) {
     const gen = generation.current;
     const ctrl = new AbortController();
     controller.current = ctrl;
-    void run(next as EffectiveDescription, ctrl.signal).finally(() => {
+    void run(next as EffectiveDescription, ctrl.signal, gen).finally(() => {
       if (gen !== generation.current) return;
       busy.current = false;
       controller.current = null;
@@ -194,14 +394,17 @@ export function useDescriptionEngine(o: EngineOptions) {
   // Media events.
   useEffect(() => {
     const video = o.videoRef.current;
-    if (!video || !o.enabled) return;
-    const onTime = () => {
-      if (seeking.current || video.paused) return;
+    if (!video || !o.enabled) {
+      cancelAll();
+      return;
+    }
+    const checkDue = () => {
+      if (seeking.current || video.seeking || video.paused) return;
       const eligible = eligibleDescriptions(opts.current.descriptions, opts.current.mode, opts.current.level);
       const r = tick(cursor.current, video.currentTime, eligible);
       cursor.current = r.cursor;
       if (r.due.length === 0) return;
-      queue.current = enqueue(queue.current, r.due, null) as EffectiveDescription[];
+      queue.current = enqueue(queue.current, r.due, activeIdRef.current) as EffectiveDescription[];
       pump();
     };
     const onSeeking = () => {
@@ -212,35 +415,67 @@ export function useDescriptionEngine(o: EngineOptions) {
     const onSeeked = () => {
       seeking.current = false;
       cursor.current = seekCursor(video.currentTime);
+      if (!video.paused) checkDue();
+    };
+    const onPlay = () => {
+      if (internalPlay.current) {
+        internalPlay.current = false;
+        return;
+      }
+      // User manually pressed Play while paused for a description: respect user play and duck remaining description.
+      if (busy.current && pausedByEngine.current) {
+        pausedByEngine.current = false;
+        resumeAllowed.current = false;
+        syncVolume(true);
+      }
+    };
+    const onPlaying = () => {
+      checkDue();
     };
     const onPause = () => {
-      if (internalPause.current) internalPause.current = false;
-      else resumeAllowed.current = false;
+      if (internalPause.current) {
+        internalPause.current = false;
+        return;
+      }
+      // User pause (or end-triggered pause): cancel pending queue and active description, never auto-resume.
+      cancelAll();
     };
     const onEnded = () => cancelAll();
-    video.addEventListener("timeupdate", onTime);
+
+    video.addEventListener("timeupdate", checkDue);
     video.addEventListener("seeking", onSeeking);
     video.addEventListener("seeked", onSeeked);
+    video.addEventListener("play", onPlay);
+    video.addEventListener("playing", onPlaying);
     video.addEventListener("pause", onPause);
     video.addEventListener("ended", onEnded);
     return () => {
-      video.removeEventListener("timeupdate", onTime);
+      video.removeEventListener("timeupdate", checkDue);
       video.removeEventListener("seeking", onSeeking);
       video.removeEventListener("seeked", onSeeked);
+      video.removeEventListener("play", onPlay);
+      video.removeEventListener("playing", onPlaying);
       video.removeEventListener("pause", onPause);
       video.removeEventListener("ended", onEnded);
     };
-  }, [o.videoRef, o.enabled, cancelAll, pump]);
+  }, [o.videoRef, o.enabled, cancelAll, pump, syncVolume]);
 
-  // Mode or filter change: drop pending work, and start crossing from here.
+  // Mode, detail level, or lecture pack change: drop pending work and reset crossing cursor.
+  const prevPackId = useRef(o.packId);
   useEffect(() => {
+    const packChanged = prevPackId.current !== o.packId;
+    prevPackId.current = o.packId;
     cancelAll();
+    if (packChanged) {
+      cursor.current = initialCursor();
+      return;
+    }
     // At t=0 (initial mount or before playback) keep an inclusive cursor so a description at 0 still fires.
     const now = o.videoRef.current?.currentTime ?? 0;
     cursor.current = now <= 0 ? initialCursor() : resetCursor(now);
-  }, [o.mode, o.level, o.videoRef, cancelAll]);
+  }, [o.mode, o.level, o.packId, o.videoRef, cancelAll]);
 
-  // Unmount or lecture change.
+  // Unmount cleanup: cancel active/queued work and restore user volume synchronously.
   useEffect(() => cancelAll, [cancelAll]);
 
   return { ducked, active, cancelAll };
