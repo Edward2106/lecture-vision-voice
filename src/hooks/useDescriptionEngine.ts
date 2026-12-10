@@ -178,6 +178,13 @@ function playAudio(url: string, signal: AbortSignal): Promise<StepResult> {
   });
 }
 
+export interface EngineMessages {
+  noLocalVoice?: () => string;
+  autoplayBlocked?: () => string;
+  audioFallbackTts?: (seconds: number) => string;
+  resumeFailed?: () => string;
+}
+
 export interface EngineOptions {
   videoRef: RefObject<HTMLMediaElement | null>;
   /** False when no playable media: the engine then stays idle. */
@@ -188,6 +195,8 @@ export interface EngineOptions {
   volume?: number;
   /** Speech rate (0.5..2.0) applied to local speechSynthesis fallback utterances. */
   speechRate?: number;
+  /** Localized status/error message builders (defaults to English). */
+  messages?: EngineMessages;
   descriptions: readonly EffectiveDescription[];
   mode: DescriptionMode;
   level: DescriptionLevel;
@@ -287,7 +296,7 @@ export function useDescriptionEngine(o: EngineOptions) {
 
   const run = useCallback(async (d: EffectiveDescription, signal: AbortSignal, gen: number) => {
     const isStale = () => signal.aborted || gen !== generation.current;
-    const { mode, lang, speechRate, resolveAudioUrl, announce, onStatus, onError } = opts.current;
+    const { mode, lang, speechRate, messages, resolveAudioUrl, announce, onStatus, onError } = opts.current;
     const rate = validateSpeechRate(speechRate ?? 1);
     const video = opts.current.videoRef.current;
     const plan = planDescription(d, mode, { edited: d.edited });
@@ -325,7 +334,9 @@ export function useDescriptionEngine(o: EngineOptions) {
     const speakOrShow = async (ttsText: string): Promise<StepResult> => {
       const r = await speak(ttsText, lang, rate, signal);
       if (r === "unavailable" || r === "failed") {
-        return announceAndHold("No on-device voice is available, so the description is shown as text.");
+        return announceAndHold(
+          messages?.noLocalVoice?.() ?? "No on-device voice is available, so the description is shown as text.",
+        );
       }
       return r;
     };
@@ -341,9 +352,15 @@ export function useDescriptionEngine(o: EngineOptions) {
         const r = await playAudio(resolveAudioUrl(d.audio), signal);
         if (isStale() || r === "aborted") return;
         if (r === "not-allowed") {
-          await announceAndHold("Browser blocked description audio; showing the description as text.");
+          await announceAndHold(
+            messages?.autoplayBlocked?.() ?? "Browser blocked description audio; showing the description as text.",
+          );
         } else if (r === "failed") {
-          onStatus(`Audio for the description at ${Math.round(d.t)} seconds could not play; using the on-device voice instead.`);
+          const secs = Math.round(d.t);
+          onStatus(
+            messages?.audioFallbackTts?.(secs) ??
+              `Audio for the description at ${secs} seconds could not play; using the on-device voice instead.`,
+          );
           await speakOrShow(prefixSpoken ? d.text : label);
         } else if (plan.speechPrefix !== null && !prefixSpoken) {
           // Audio played, but no local voice could speak "Possibly:" ahead of it — convey uncertainty via live region.
@@ -370,7 +387,9 @@ export function useDescriptionEngine(o: EngineOptions) {
             if (p && typeof p.catch === "function") {
               p.catch(() => {
                 if (gen === generation.current) {
-                  onError("The video could not resume. Press Play to continue.");
+                  onError(
+                    opts.current.messages?.resumeFailed?.() ?? "The video could not resume. Press Play to continue.",
+                  );
                 }
               });
             }
