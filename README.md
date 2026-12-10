@@ -1,48 +1,127 @@
-# Lecture Vision Voice
+# LectureSight
 
-Build a web app called "LectureSight": an accessible lecture player for blind and low-vision students. It plays a lecture video and adds short audio descriptions of on-screen visuals (slides, equations, charts) that the speaker refers to but does not say aloud, e.g. "as you can see here". Descriptions are produced offline by a separate pipeline; this app only plays them. Do NOT generate or call any AI in the app.
+LectureSight is an accessible lecture player for blind and low-vision students. When a lecturer points to a chart, equation or slide without explaining it aloud, the player can insert a prepared description in a speech gap or pause the lecture to describe the visual.
 
-TECH: React + Vite + TypeScript + Tailwind + shadcn/ui (Radix primitives). No backend, no auth, no Supabase, no analytics, no secrets, no API keys. All data static JSON/VTT/audio files under /public/packs/. No external network requests except Google Fonts; same-origin static assets are allowed. Fonts: Atkinson Hyperlegible body and Lexend optional setting. No remote images, telemetry or external embeds.
+## Architecture and features
 
-ROUTES: "/" Library: cards for each lecture found in /public/packs/index.json; "/watch/:id" Player page (built in next prompt; accessible placeholder now); "/evidence" Evaluation results page (built later; accessible placeholder now); "/about" Limitations, AI-use disclosure, credits.
+An external, offline pipeline produces a lecture pack. TanStack Start and Nitro serve the React application. The browser loads and validates static pack files with TanStack Query, synchronizes descriptions and captions against the native media timeline, and stores preferences and edits on the device. The project uses TypeScript, Vite, Tailwind CSS, Radix/shadcn components and a Bun lockfile.
 
-PACK FORMAT (public/packs/<id>/manifest.json):
-{
- "lecture": { "id": string, "title": string, "lang": string, "duration_s": number, "license": string, "mock": boolean },
- "files": { "video": "video.mp4", "captions": "captions.vtt" },
- "descriptions": [
-   { "id": string, "t": seconds, "text": string, "audio": "audio/d1.mp3" | null,
-     "duration_s": number, "placement": "gap" | "pause",
-     "priority": 1 | 2, "source": "ocr" | "vlm" | "human_edit",
-     "grounded_score": 0..1, "confidence_label": "high" | "uncertain" }
- ],
- "slides": [ { "t": number, "thumb": string, "ocr_text": string } ]
-}
-Define these as TypeScript types in src/types/pack.ts.
+| Route | What to try |
+| --- | --- |
+| `/` | Browse packs with titles, licenses, durations and mock-data warnings. |
+| `/watch/<id>` | Use keyboard controls, transcript cues, slide OCR, description log, local edits and JSON export. Open Shortcuts to discover the player commands. |
+| `/evidence` | Read the offline evaluation and its limitations when the authors supply results. |
+| `/about` | Read credits, the AI-use disclosure and accessibility limitations. |
 
-MOCK DATA: Create /public/packs/index.json and /public/packs/demo-mock/manifest.json with 6 realistic descriptions and 3 slides, "mock": true. When a pack has mock=true, show a persistent visible banner exactly "MOCK DATA: not real pipeline output". If video.mp4 or audio files are missing, show a clear error message instead of crashing. User will add real files manually. Use local mock slide assets, no fake video/audio; null audio explicitly means unavailable. Invent NO metrics anywhere in the UI; required mock grounded_score fields are illustrative fixture values only, not evaluation results, and must not be presented as measured performance. Handle missing/malformed pack data gracefully, including SPA fallback HTML responses for missing assets.
+The description engine supports Off, Audio (mixed), Pause and describe, and Text only. It schedules descriptions by playback time and priority, ducks lecture volume where appropriate, cancels the queue on seeks, and labels uncertain descriptions. Missing recordings can use an available on-device speech voice. Text announcements cover devices without a local voice.
 
-DESIGN: Calm, high-contrast, generous spacing, large click targets min 44px. Light and dark themes following prefers-color-scheme, plus manual toggle; optional Lexend font setting. Support forced-colors and prefers-reduced-motion (no non-essential animation). Visible focus ring on every interactive element; never remove outlines. Skip link "Skip to main content" as first focusable element. Semantic landmarks header, nav, main, footer; one h1 per page, logical heading order. Accessibility target WCAG 2.2 AA; every control accessible name, all functionality keyboard-only, no keyboard traps. Do not claim certified compliance. Build Library and About pages now. About sections: "How it works", "Limitations" (AI descriptions can be wrong; this does not replace professional describers), "AI use disclosure", "Credits". Leave Watch and Evidence as accessible placeholders; Watch may show pack metadata, mock banner, and missing media notices, but don't build the player yet. Evidence must not invent results. Use English UI. Do not publish publicly. Run build/type checks if available, report actual results and any limitations.
+## Install, run and test
 
-This project was built with [Lovable](https://lovable.dev).
+Use Bun to install from `bun.lock` and Node compatible with the installed Vite and Vitest versions. This checkout was tested with Node 26.14.0. Chromium is required for browser tests. From the repository root:
 
-**Live app**: https://lecture-vision-voice.lovable.app
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/67993a3a-47f8-4adc-aea1-b9463c6c1802).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+```powershell
+bun install --frozen-lockfile
+node ./node_modules/@playwright/test/cli.js install chromium
+node ./node_modules/vite/bin/vite.js dev --host 127.0.0.1 --port 4173 --strictPort
 ```
+
+Open http://127.0.0.1:4173. Development mode leaves the production service worker disabled. Direct Node commands work on Windows installations that block executable shims.
+
+Build the default production target with `node ./node_modules/vite/bin/vite.js build`. To preview production locally with SSR and service workers, build the Nitro Node target in PowerShell:
+
+```powershell
+$env:NITRO_PRESET = 'node-server'
+node ./node_modules/vite/bin/vite.js build
+$env:HOST = '127.0.0.1'
+$env:PORT = '4180'
+node .output/server/index.mjs
+```
+
+Open http://127.0.0.1:4180. A new PowerShell session restores the default preset. The application requires a secure context (HTTPS or localhost) for offline storage.
+
+```powershell
+node ./node_modules/vitest/vitest.mjs run
+node ./node_modules/typescript/bin/tsc --noEmit
+node ./node_modules/@playwright/test/cli.js test
+# After the Node production build, with port 4180 free
+node ./node_modules/@playwright/test/cli.js test -c playwright.production.config.ts
+```
+
+When your own verified Node preview is running on 4180, set `$env:LECTURESIGHT_REUSE_PREVIEW='1'` for the last command. Browser tests generate isolated fixtures under `test-fixtures/`. Chromium generates a test video when needed. The fixture generator can also use FFmpeg when available.
+
+## Add an offline-pipeline pack
+
+1. Create a folder named with letters, digits, underscores or hyphens under `public/packs/`. Use the same ID in the manifest and library index.
+2. Add the actual licensed lecture media, captions, slide thumbnails and available description recordings. Use pack-relative paths. The parser rejects absolute URLs, traversal, backslashes, query strings, fragments and percent-encoded paths.
+3. Write the manifest and add an entry `{"id":"your-pack-id"}` to the `packs` array in `index.json`. Set `lecture.mock` to false only for actual pipeline output. Verify timing, captions, labels, licensing and all media in the player before presenting it.
+
+```text
+public/packs/
+  index.json
+  evidence.json                 optional, supplied by evaluation authors
+  <id>/
+    manifest.json
+    captions.vtt
+    video.mp4
+    lecture-audio.wav           optional
+    slides/                     image files referenced by the manifest
+    audio/                      description recordings
+```
+
+The following is the manifest schema in TypeScript notation. Times and durations are in seconds.
+
+```ts
+{
+  lecture: { id: string, title: string, lang: string, duration_s: number, license: string, mock: boolean },
+  files: { video: string, captions: string, audio?: string | null },
+  sizes?: { video_bytes?: number, audio_bytes?: number, captions_bytes?: number, descriptions_audio_bytes?: number },
+  descriptions: Array<{
+    id: string, t: number, text: string, audio: string | null, duration_s: number,
+    placement: "gap" | "pause", priority: 1 | 2, source: "ocr" | "vlm" | "human_edit",
+    grounded_score: number, confidence_label: "high" | "uncertain"
+  }>,
+  slides: Array<{ t: number, thumb: string, ocr_text: string }>
+}
+```
+
+Priority 1 is essential. Use null for an absent description recording. The parser accepts finite grounded scores from 0 to 1. The app never presents this field as measured performance. Optional byte sizes must be finite and positive. Invalid optional values are ignored individually. Missing resources and SPA fallback pages produce notices. A missing thumbnail or OCR field can leave a slide with only its other content.
+
+## Evidence data
+
+Supply actual evaluation output at `public/packs/evidence.json`. The repository ships without results. Version 1 uses the following fields:
+
+```ts
+{
+  schema_version: 1,
+  generated_at?: string,
+  n_clips: number, n_gold_items: number,
+  detection: {
+    pipeline: { precision: number, recall: number, f1: number },
+    baseline: { name?: string, precision: number, recall: number, f1: number }
+  },
+  grounding_rate: number, gap_fit_rate: number,
+  qa_proxy: { with_descriptions: number, without_descriptions: number,
+              n_questions?: number, judge?: string },
+  notes?: string
+}
+```
+
+Rates must be finite numbers in [0, 1]. Counts must be non-negative safe integers. Missing or invalid values are shown as unavailable. Valid sibling values survive. Unsupported versions, malformed JSON and records with no usable metric or scope count produce an invalid-data message. A 404 or SPA HTML fallback shows “No evaluation data yet” or “Chưa có dữ liệu đánh giá”. Captioned tables give the values represented by the bars. Gold annotations are needed to evaluate detection. A QA proxy cannot establish student learning outcomes.
+
+## Preferences, low bandwidth and offline operation
+
+Settings in the header and player control description mode, detail, speech rate, caption size, font, theme, reduced motion, audio-only playback and interface language. `lecturesight-settings-v1` stores validated fields in localStorage and migrates legacy preferences. A pre-paint script applies appearance preferences. Per-pack corrections use `lecturesight-edits:<id>`. Resetting preferences and removing an offline copy are separate actions. English and Vietnamese UI dictionaries support interpolation and plurals. Lecture content stays in its source language. Vietnamese UI strings still need human language review.
+
+Low-bandwidth mode uses a separate native audio element. It skips video probes and downloads, and synchronizes the last slide at or before the playhead. Switching restores playback state after metadata arrives. With missing audio, the text panels and an explicit switch-back action remain available. The estimated lecture-media difference and percentage appear only when both sizes are usable and the video is larger.
+
+Production registers a versioned service worker. Opening a pack saves its manifest, captions, supplied slide images, description recordings and separate lecture audio in browser Cache Storage. Watch the offline status before disconnecting. A partial copy can still contain useful material. The remove button deletes the pack copy and turns off automatic saving for that pack until you choose to save again. Full video stays online. Cached audio supports byte-range playback. Storage quota, browser eviction, absent files and private browsing can limit availability.
+
+The worker caches the local app shell and visited navigation responses. Keep the page open until saving finishes on the first visit. External Google Fonts use normal browser loading with local fallbacks offline. An available worker update offers a reload action so the student can choose when to interrupt playback.
+
+## Accessibility, demonstration and verification
+
+Use the skip link, visible focus indicators, caption controls, tab panels, accessible dialogs, theme choices, reduced motion and forced colors. Begin a demonstration at the library, open the demo lecture, review its descriptions and slides, switch language, then open Settings. The checked-in demo intentionally lacks playable lecture media. Its warning reads **MOCK DATA: not real pipeline output**. Use the isolated browser suite to demonstrate timed playback and offline audio until a real pack is available.
+
+AI coding assistants contributed to development. Description generation, when used, happens outside this application. Runtime functionality uses static resources, browser media and local speech. There are no AI API calls, accounts, databases, analytics or application secrets.
+
+Automated verification includes Vitest, TypeScript, production builds, Chromium playback and offline reloads, network inspection, axe-core, keyboard and layout checks. See the [Phase 2 report](docs/phase2-verification-report.md) and [Phase 3 report](docs/phase3-verification-report.md) for the precise scope, results and remaining manual checks. Real screen-reader testing, real lecture-media validation, a student user study and real-device installation require separate verification. No WCAG conformance claim is made.
