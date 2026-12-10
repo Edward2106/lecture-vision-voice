@@ -235,7 +235,9 @@ export function useDescriptionEngine(o: EngineOptions) {
   // Mode or filter change: drop pending work, and start crossing from here.
   useEffect(() => {
     cancelAll();
-    cursor.current = resetCursor(o.videoRef.current?.currentTime ?? 0);
+    // At t=0 (initial mount or before playback) keep an inclusive cursor so a description at 0 still fires.
+    const now = o.videoRef.current?.currentTime ?? 0;
+    cursor.current = now <= 0 ? initialCursor() : resetCursor(now);
   }, [o.mode, o.level, o.videoRef, cancelAll]);
 
   // Unmount or lecture change.

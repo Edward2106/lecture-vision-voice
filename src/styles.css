@@ -191,3 +191,9 @@
     border: 2px solid CanvasText;
   }
 }
+
+.cue[aria-current="true"] { outline: 3px solid currentColor; outline-offset: -3px; font-weight: 700; }
+.transcript-large { font-size: 1.375rem; line-height: 2; letter-spacing: 0.02em; word-spacing: 0.08em; }
+@media (forced-colors: active) {
+  .cue[aria-current="true"] { outline-color: Highlight; }
+}
