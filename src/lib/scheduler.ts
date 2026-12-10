@@ -15,8 +15,17 @@ export const MODE_LABELS: Record<DescriptionMode, string> = {
   text: "Text only",
 };
 
-/** Largest forward jump between two ticks still treated as continuous playback. */
-export const MAX_TICK_GAP_S = 2;
+/**
+ * Largest forward jump (in media seconds) between two `timeupdate` ticks still treated
+ * as continuous playback when no `seeking`/`seeked` event fired.
+ *
+ * Policy: authoritative `HTMLMediaElement` `seeking`/`seeked` events (and `video.seeking`)
+ * are the primary seek signal for seeks of any size. This delta threshold exists solely as
+ * a defensive fallback for anomalous unannounced jumps. At the maximum supported 2x speed
+ * in a 1 Hz background-throttled tab, normal `timeupdate` deltas reach ~2.0–2.5 s, so 5 s
+ * provides safe headroom without dropping descriptions while still catching large jumps.
+ */
+export const MAX_TICK_GAP_S = 5;
 
 /** Lower bound of the next crossing interval. inclusive=true lets a description at exactly t fire. */
 export interface Cursor {
@@ -26,7 +35,11 @@ export interface Cursor {
 
 export const initialCursor = (): Cursor => ({ t: 0, inclusive: true });
 
-/** After a seek to target, descriptions at or after target may fire once playback crosses them. */
+/**
+ * After a seek to `target`, descriptions at or after `target` may fire once playback
+ * runs at or crosses them (`inclusive: true`). Seeking to the exact timestamp `d.t` of a
+ * description therefore fires `d` once when playback is active at `target`.
+ */
 export const seekCursor = (target: number): Cursor => ({ t: Math.max(0, target), inclusive: true });
 
 /** After a mode change, nothing at the current time fires; only later crossings do. */

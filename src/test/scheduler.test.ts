@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  eligibleDescriptions, enqueue, initialCursor, planDescription, resetCursor, seekCursor, takeNext, tick, effectiveVolume,
+  MAX_TICK_GAP_S,
+  eligibleDescriptions, enqueue, initialCursor, pickLocalVoice, planDescription, resetCursor, seekCursor, spokenText, takeNext, tick, effectiveVolume,
 } from "@/lib/scheduler";
 import type { Description } from "@/types/pack";
 
@@ -26,10 +27,29 @@ describe("scheduler", () => {
     expect(r2.due).toEqual([]);
     expect(r3.due).toEqual([]);
   });
-  it("skips descriptions on a forward seek", () => {
+  it("skips descriptions on a forward seek (including small seeks via seekCursor)", () => {
+    // Authoritative seek events skip crossed descriptions even for small seeks (< MAX_TICK_GAP_S).
+    const smallSeek = seekCursor(5.5);
+    expect(ids(tick(smallSeek, 5.75, all).due)).toEqual([]);
+    // Larger authoritative forward seek.
     const c = seekCursor(15);
     expect(ids(tick(c, 15.25, all).due)).toEqual([]);
-    expect(tick({ t: 1, inclusive: false }, 18, all).due).toEqual([]);
+  });
+  it("skips descriptions on an unannounced large forward jump (> MAX_TICK_GAP_S)", () => {
+    const r = tick({ t: 1, inclusive: false }, 1 + MAX_TICK_GAP_S + 0.5, all);
+    expect(r.due).toEqual([]);
+    expect(r.cursor).toEqual(resetCursor(1 + MAX_TICK_GAP_S + 0.5));
+  });
+  it("does not drop descriptions during 2x background-throttled continuous playback (~2.2s media steps)", () => {
+    let c = resetCursor(3.5);
+    const r1 = tick(c, 5.7, all); // 2.2s delta (> 2s old threshold, <= MAX_TICK_GAP_S)
+    expect(ids(r1.due)).toEqual(["b", "c"]);
+    c = r1.cursor;
+    const r2 = tick(c, 7.9, all);
+    expect(r2.due).toEqual([]);
+    c = r2.cursor;
+    const r3 = tick(c, 10.1, all);
+    expect(ids(r3.due)).toEqual(["e"]);
   });
   it("replays crossed descriptions after a backward seek", () => {
     const after = tick({ t: 9.9, inclusive: false }, 10.1, all);
@@ -60,9 +80,18 @@ describe("scheduler", () => {
     expect(ids(eligibleDescriptions(all, "text", "all"))).toHaveLength(5);
   });
   it("after a mode change nothing at the current time fires, only later crossings", () => {
-    const c = resetCursor(5);
-    expect(tick(c, 5, all).due).toEqual([]);
-    expect(ids(tick(c, 10.1, all).due)).toEqual(["e"]);
+    let c = resetCursor(5);
+    const atChange = tick(c, 5, all);
+    expect(atChange.due).toEqual([]);
+    c = atChange.cursor;
+    // Step through realistic continuous playback increments (~1.25s..1.5s) across t=10.
+    for (const t of [6.25, 7.5, 8.75, 9.75]) {
+      const step = tick(c, t, all);
+      expect(step.due).toEqual([]);
+      c = step.cursor;
+    }
+    const crossed = tick(c, 10.1, all);
+    expect(ids(crossed.due)).toEqual(["e"]);
   });
   it("plans modes, uncertainty prefix and stale audio", () => {
     const u = d("u", 1, { audio: "a.mp3", confidence_label: "uncertain" });
@@ -74,8 +103,26 @@ describe("scheduler", () => {
     expect(planDescription(d("p", 1, { placement: "pause" }), "audio", { edited: false })?.pauseVideo).toBe(true);
     expect(planDescription(d("g", 1), "pause", { edited: false })).toMatchObject({ pauseVideo: true, duck: false });
   });
-  it("ducks to 30% and restores", () => {
+  it("ducks to 30% and restores, clamping non-finite or out-of-range inputs", () => {
     expect(effectiveVolume(0.8, true)).toBeCloseTo(0.24);
     expect(effectiveVolume(0.8, false)).toBe(0.8);
+    expect(effectiveVolume(1.5, true)).toBeCloseTo(0.3);
+    expect(effectiveVolume(-0.2, false)).toBe(0);
+    expect(effectiveVolume(Number.NaN, true)).toBeCloseTo(0.3);
+  });
+  it("picks only local on-device voices matching the lecture language", () => {
+    const voices = [
+      { lang: "en-US", localService: false, default: true, name: "Cloud EN" },
+      { lang: "fr-FR", localService: true, default: true, name: "Local FR" },
+      { lang: "en-GB", localService: true, default: false, name: "Local EN-GB" },
+      { lang: "en-US", localService: true, default: true, name: "Local EN-US" },
+    ];
+    expect(pickLocalVoice(voices, "en")?.name).toBe("Local EN-US");
+    expect(pickLocalVoice(voices.filter((v) => !v.localService), "en")).toBeNull();
+    expect(pickLocalVoice(voices, "de")).toBeNull();
+  });
+  it("prefixes uncertain descriptions with 'Possibly:' in spokenText", () => {
+    expect(spokenText(d("h", 1, { confidence_label: "high" }))).toBe("text h");
+    expect(spokenText(d("u", 1, { confidence_label: "uncertain" }))).toBe("Possibly: text u");
   });
 });
