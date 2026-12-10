@@ -181,7 +181,7 @@
   "player.editSave": "Save",
 
   "lowBw.badge": "Low-bandwidth audio-only mode",
-  "lowBw.savingsEstimate": "Estimated data savings: about {saved} ({audioSize} audio vs. {videoSize} video).",
+  "lowBw.savingsEstimate": "Estimated lecture-media savings {saved} ({percent}, {audioSize} / {videoSize}).",
   "lowBw.missingAudioTitle": "Audio-only file not available",
   "lowBw.missingAudioBody": "This lecture pack does not have a playable audio-only file. Video was not downloaded because low-bandwidth mode is on.",
   "lowBw.switchToVideo": "Switch back to video mode",

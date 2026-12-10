@@ -1,4 +1,4 @@
-import type { Description, PackIndex, PackManifest, Slide } from "@/types/pack";
+import type { Description, PackFiles, PackIndex, PackManifest, PackSizes, Slide } from "@/types/pack";
 
 export type LoadResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -6,6 +6,13 @@ const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isStr = (v: unknown): v is string => typeof v === "string";
+
+export function safeAssetPath(value: unknown): value is string {
+  return typeof value === "string" && value.split("/").every(segment =>
+    segment.trim() === segment && segment.length > 0 && segment !== "." && segment !== ".." &&
+    !/[\\:%?#\x00-\x1f\x7f]/.test(segment)
+  );
+}
 
 /** Fetch JSON, rejecting SPA-fallback HTML and non-JSON bodies. */
 export async function fetchJson(url: string): Promise<LoadResult<unknown>> {
@@ -48,12 +55,43 @@ function parseDescription(d: unknown): Description | null {
   if (source !== "ocr" && source !== "vlm" && source !== "human_edit") return null;
   if (!isNum(grounded_score) || grounded_score < 0 || grounded_score > 1) return null;
   if (confidence_label !== "high" && confidence_label !== "uncertain") return null;
-  return { id, t, text, audio, duration_s, placement, priority, source, grounded_score, confidence_label };
+  return { id, t, text, audio: safeAssetPath(audio) ? audio : null, duration_s, placement, priority, source, grounded_score, confidence_label };
 }
 
 function parseSlide(s: unknown): Slide | null {
-  if (!isObj(s) || !isNum(s["t"]) || !isStr(s["thumb"]) || !isStr(s["ocr_text"])) return null;
-  return { t: s["t"], thumb: s["thumb"], ocr_text: s["ocr_text"] };
+  if (!isObj(s) || !isNum(s["t"])) return null;
+  return { t: s["t"], thumb: safeAssetPath(s["thumb"]) ? s["thumb"] : "", ocr_text: isStr(s["ocr_text"]) ? s["ocr_text"] : "" };
+}
+
+function safeWarn(message: string): void {
+  try {
+    console.warn(`[LectureSight pack] ${message}`);
+  } catch {
+    /* ignore environments without console */
+  }
+}
+
+const SIZE_KEYS = ["video_bytes", "audio_bytes", "captions_bytes", "descriptions_audio_bytes"] as const;
+
+function parseOptionalSizes(raw: unknown): PackSizes | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (!isObj(raw)) {
+    safeWarn("Ignored invalid 'sizes' field: expected an object.");
+    return undefined;
+  }
+  const out: PackSizes = {};
+  let hasAny = false;
+  for (const key of SIZE_KEYS) {
+    const val = raw[key];
+    if (val === undefined || val === null) continue;
+    if (isNum(val) && val > 0) {
+      out[key] = val;
+      hasAny = true;
+    } else {
+      safeWarn(`Ignored invalid 'sizes.${key}': expected a positive finite number.`);
+    }
+  }
+  return hasAny ? out : undefined;
 }
 
 export interface ParsedPack {
@@ -69,19 +107,38 @@ export function parseManifest(raw: unknown): LoadResult<ParsedPack> {
   if (!isObj(l) || !isStr(l["id"]) || !isStr(l["title"]) || !isStr(l["lang"]) || !isNum(l["duration_s"]) || !isStr(l["license"]) || typeof l["mock"] !== "boolean") {
     return { ok: false, error: "The manifest's lecture section is missing or malformed." };
   }
-  if (!isObj(f) || !isStr(f["video"]) || !isStr(f["captions"])) {
+  if (!isObj(f) || !safeAssetPath(f["video"]) || !safeAssetPath(f["captions"])) {
     return { ok: false, error: "The manifest's files section is missing or malformed." };
   }
+
+  const files: PackFiles = { video: f["video"], captions: f["captions"] };
+  if (f["audio"] !== undefined && f["audio"] !== null) {
+    if (safeAssetPath(f["audio"]) && f["audio"] !== files.video) {
+      files.audio = f["audio"].trim();
+    } else {
+      safeWarn("Ignored invalid 'files.audio': expected a non-empty string.");
+    }
+  } else if (f["audio"] === null) {
+    files.audio = null;
+  }
+
+  const sizes = parseOptionalSizes(raw["sizes"]);
+
   const rawDesc = Array.isArray(raw["descriptions"]) ? raw["descriptions"] : [];
   const rawSlides = Array.isArray(raw["slides"]) ? raw["slides"] : [];
   const descriptions = rawDesc.map(parseDescription).filter((d): d is Description => d !== null);
-  const slides = rawSlides.map(parseSlide).filter((s): s is Slide => s !== null);
+  const slides = rawSlides
+    .map(parseSlide)
+    .filter((s): s is Slide => s !== null)
+    .sort((a, b) => a.t - b.t);
+
   return {
     ok: true,
     data: {
       manifest: {
         lecture: { id: l["id"], title: l["title"], lang: l["lang"], duration_s: l["duration_s"], license: l["license"], mock: l["mock"] },
-        files: { video: f["video"], captions: f["captions"] },
+        files,
+        ...(sizes ? { sizes } : {}),
         descriptions,
         slides,
       },
@@ -98,6 +155,7 @@ export async function loadIndex() {
 }
 
 export async function loadPack(id: string) {
+  if (!/^[\w-]+$/.test(id)) return { ok: false as const, error: "Invalid pack identifier." };
   const r = await fetchJson(packUrl(id, "manifest.json"));
   return r.ok ? parseManifest(r.data) : r;
 }

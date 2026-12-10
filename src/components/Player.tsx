@@ -6,6 +6,7 @@ import { useSettings } from "@/context/SettingsContext";
 import { useAnnouncer } from "@/hooks/useAnnouncer";
 import { useDescriptionEngine } from "@/hooks/useDescriptionEngine";
 import { useI18n, type TranslationKey } from "@/i18n";
+import { activeSlideIndex, computeBandwidthSavings } from "@/lib/low-bandwidth";
 import { assetExists, formatTime, packUrl } from "@/lib/packs";
 import { DESCRIPTION_MODES, effectiveVolume, type DescriptionMode } from "@/lib/scheduler";
 import {
@@ -17,6 +18,15 @@ import type { PackManifest } from "@/types/pack";
 
 type Check = "checking" | "present" | "missing";
 type CaptionsErrorKind = "missing" | "invalid" | null;
+
+interface MediaRestoreSnapshot {
+  token: number;
+  time: number;
+  wasPlaying: boolean;
+  rate: number;
+  volume: number;
+  muted: boolean;
+}
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
 const btn = "min-h-11 min-w-11 rounded-md border-2 border-border bg-background px-3 py-2 font-bold disabled:opacity-60";
@@ -37,21 +47,29 @@ export function Player({
   manifest: PackManifest;
   onOpenSettings?: () => void;
 }) {
-  const { lecture, files, slides } = manifest;
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const { lecture, files, slides, sizes } = manifest;
+  const mediaRef = useRef<HTMLMediaElement | null>(null);
+
   const [videoCheck, setVideoCheck] = useState<Check>("checking");
   const [videoError, setVideoError] = useState(false);
+  const [audioCheck, setAudioCheck] = useState<Check>("checking");
+  const [audioError, setAudioError] = useState(false);
+
   const [cues, setCues] = useState<Cue[] | null>(null);
   const [captionsErrorKind, setCaptionsErrorKind] = useState<CaptionsErrorKind>(null);
   const [captionsOn, setCaptionsOn] = useState(true);
+  const [announceSlides, setAnnounceSlides] = useState(false);
+
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(lecture.duration_s);
   const [playing, setPlaying] = useState(false);
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const [rate, setRate] = useState(1);
-  const { settings: globalSettings, updateSettings: patchGlobalSettings, openSettings } = useSettings();
-  const { t } = useI18n();
+
+  const { settings: globalSettings, hydrated, updateSettings: patchGlobalSettings, openSettings } = useSettings();
+  const { lang, t } = useI18n();
+  const lowBandwidth = globalSettings.lowBandwidth;
 
   const settings: DescriptionSettings = useMemo(
     () => ({ mode: globalSettings.descriptionMode, level: globalSettings.detailLevel }),
@@ -67,6 +85,29 @@ export function Player({
   const helpOpenerRef = useRef<HTMLElement | null>(null);
   const editOpenerRef = useRef<HTMLElement | null>(null);
   const announcer = useAnnouncer();
+
+  // Track live playback state so switching between video and low-bandwidth audio preserves state cleanly.
+  const liveStateRef = useRef({ time: 0, playing: false, rate: 1, volume: 1, muted: false });
+  liveStateRef.current = { time, playing, rate, volume, muted };
+  const switchTokenRef = useRef(0);
+  const pendingRestoreRef = useRef<MediaRestoreSnapshot | null>(null);
+  const prevLowBwRef = useRef(lowBandwidth);
+
+  if (prevLowBwRef.current !== lowBandwidth) {
+    prevLowBwRef.current = lowBandwidth;
+    switchTokenRef.current += 1;
+    const el = mediaRef.current;
+    const currentT = el ? el.currentTime : liveStateRef.current.time;
+    const wasPlaying = el ? !el.paused && !el.ended : liveStateRef.current.playing;
+    pendingRestoreRef.current = {
+      token: switchTokenRef.current,
+      time: pendingRestoreRef.current?.time ?? currentT,
+      wasPlaying: pendingRestoreRef.current?.wasPlaying ?? wasPlaying,
+      rate: liveStateRef.current.rate,
+      volume: liveStateRef.current.volume,
+      muted: liveStateRef.current.muted,
+    };
+  }
 
   const spokenTime = useCallback(
     (seconds: number) => {
@@ -95,13 +136,11 @@ export function Player({
     setEdits(loadEdits(id));
   }, [id]);
 
+  // Captions fetch (needed in both video and low-bandwidth modes).
   useEffect(() => {
     let live = true;
-    setVideoCheck("checking");
-    setVideoError(false);
     setCues(null);
     setCaptionsErrorKind(null);
-    void assetExists(packUrl(id, files.video)).then((ok) => live && setVideoCheck(ok ? "present" : "missing"));
     void (async () => {
       try {
         const res = await fetch(packUrl(id, files.captions));
@@ -126,7 +165,37 @@ export function Player({
     return () => {
       live = false;
     };
-  }, [id, files.video, files.captions]);
+  }, [id, files.captions]);
+
+  // Media existence check: NEVER send any request (even HEAD) for the video file when lowBandwidth is true!
+  useEffect(() => {
+    if (!hydrated) return;
+    let live = true;
+    if (lowBandwidth) {
+      setVideoError(false);
+      setAudioError(false);
+      const audioFile = files.audio;
+      if (!audioFile) {
+        setAudioCheck("missing");
+        return () => {
+          live = false;
+        };
+      }
+      setAudioCheck("checking");
+      void assetExists(packUrl(id, audioFile)).then((ok) => {
+        if (live) setAudioCheck(ok ? "present" : "missing");
+      });
+    } else {
+      setVideoCheck("checking");
+      setVideoError(false);
+      void assetExists(packUrl(id, files.video)).then((ok) => {
+        if (live) setVideoCheck(ok ? "present" : "missing");
+      });
+    }
+    return () => {
+      live = false;
+    };
+  }, [id, files.video, files.audio, lowBandwidth, hydrated]);
 
   const captionsError =
     captionsErrorKind === "missing"
@@ -136,7 +205,9 @@ export function Player({
         : null;
 
   const descriptions = useMemo(() => effectiveDescriptions(manifest.descriptions, edits), [manifest.descriptions, edits]);
-  const videoOk = videoCheck === "present" && !videoError;
+  const videoOk = !lowBandwidth && videoCheck === "present" && !videoError;
+  const audioOk = lowBandwidth && Boolean(files.audio) && audioCheck === "present" && !audioError;
+  const mediaOk = lowBandwidth ? audioOk : videoOk;
 
   const engineMessages = useMemo(
     () => ({
@@ -149,9 +220,10 @@ export function Player({
   );
 
   const engine = useDescriptionEngine({
-    videoRef,
-    enabled: videoOk,
+    videoRef: mediaRef,
+    enabled: mediaOk,
     packId: id,
+    mediaSource: lowBandwidth ? files.audio ?? "" : files.video,
     volume,
     speechRate: globalSettings.speechRate,
     messages: engineMessages,
@@ -166,16 +238,72 @@ export function Player({
     onError: setStatus,
   });
 
+  const applyPendingRestore = useCallback(
+    (el: HTMLMediaElement) => {
+      const snap = pendingRestoreRef.current;
+      if (el !== mediaRef.current || !snap || snap.token !== switchTokenRef.current) return;
+      pendingRestoreRef.current = null;
+      const maxDur = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : duration;
+      const targetTime = Math.min(Math.max(0, snap.time), maxDur > 0 ? maxDur : Math.max(0, snap.time));
+      el.playbackRate = snap.rate;
+      el.muted = snap.muted;
+      el.volume = effectiveVolume(snap.volume, engine.ducked);
+      el.currentTime = targetTime;
+      setTime(targetTime);
+      setRate(snap.rate);
+      setMuted(snap.muted);
+      if (snap.wasPlaying) {
+        el.play().catch(() => {
+          if (mediaRef.current !== el || snap.token !== switchTokenRef.current) return;
+          setPlaying(false);
+          setStatus(t("player.status.playFailed"));
+        });
+      } else {
+        el.pause();
+        setPlaying(false);
+      }
+    },
+    [duration, engine.ducked, t],
+  );
+
+  // If the newly mounted media element already has metadata ready (e.g. cached or jsdom), restore immediately.
   useEffect(() => {
-    const v = videoRef.current;
-    if (v) v.volume = effectiveVolume(volume, engine.ducked);
-  }, [volume, engine.ducked, videoOk]);
+    const el = mediaRef.current;
+    if (el && mediaOk && el.readyState >= 1 && pendingRestoreRef.current) {
+      applyPendingRestore(el);
+    }
+  }, [mediaOk, lowBandwidth, applyPendingRestore]);
 
   useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    for (const track of Array.from(v.textTracks)) track.mode = captionsOn ? "showing" : "hidden";
+    const el = mediaRef.current;
+    if (el) el.volume = effectiveVolume(volume, engine.ducked);
+  }, [volume, engine.ducked, mediaOk]);
+
+  useEffect(() => {
+    const el = mediaRef.current;
+    if (!el || !("textTracks" in el) || !el.textTracks) return;
+    for (const track of Array.from(el.textTracks)) track.mode = captionsOn ? "showing" : "hidden";
   }, [captionsOn, videoOk]);
+
+  const slideIdx = useMemo(() => activeSlideIndex(slides, time), [slides, time]);
+  const prevAnnouncedSlideRef = useRef<number>(-1);
+  useEffect(() => {
+    if (!lowBandwidth || !announceSlides) {
+      prevAnnouncedSlideRef.current = slideIdx;
+      return;
+    }
+    if (slideIdx >= 0 && slideIdx !== prevAnnouncedSlideRef.current) {
+      prevAnnouncedSlideRef.current = slideIdx;
+      const s = slides[slideIdx];
+      if (s && !engine.active) {
+        announcer.say(t("lowBw.slideAnnouncement", { index: slideIdx + 1, text: s.ocr_text }));
+      }
+    } else if (slideIdx < 0) {
+      prevAnnouncedSlideRef.current = -1;
+    }
+  }, [lowBandwidth, announceSlides, slideIdx, slides, engine.active, announcer, t]);
+
+  const savings = useMemo(() => computeBandwidthSavings(sizes, lang), [sizes, lang]);
 
   const updateSettings = (s: DescriptionSettings) => {
     if (s.mode !== "off") lastMode.current = s.mode;
@@ -189,37 +317,37 @@ export function Player({
 
   const seek = useCallback(
     (targetTime: number) => {
-      const v = videoRef.current;
-      if (!v) return;
-      const upper = Number.isFinite(v.duration)
-        ? v.duration
+      const el = mediaRef.current;
+      if (!el) return;
+      const upper = Number.isFinite(el.duration)
+        ? el.duration
         : Number.isFinite(duration) && duration > 0
           ? duration
           : Math.max(0, targetTime);
       const clamped = Math.min(Math.max(0, targetTime), upper);
-      v.currentTime = clamped;
+      el.currentTime = clamped;
       setTime(clamped);
     },
     [duration],
   );
   const seekBy = useCallback(
     (delta: number) => {
-      const current = videoRef.current ? videoRef.current.currentTime : time;
+      const current = mediaRef.current ? mediaRef.current.currentTime : time;
       seek(current + delta);
     },
     [seek, time],
   );
   const togglePlay = () => {
-    const v = videoRef.current;
-    if (!v) return;
-    if (v.paused) v.play().catch(() => setStatus(t("player.status.playFailed")));
-    else v.pause();
+    const el = mediaRef.current;
+    if (!el) return;
+    if (el.paused) el.play().catch(() => setStatus(t("player.status.playFailed")));
+    else el.pause();
   };
   const toggleMute = () => {
-    const v = videoRef.current;
-    if (!v) return;
-    const next = !v.muted;
-    v.muted = next;
+    const el = mediaRef.current;
+    if (!el) return;
+    const next = !el.muted;
+    el.muted = next;
     setMuted(next);
     setStatus(next ? t("player.status.muted") : t("player.status.unmuted"));
   };
@@ -252,7 +380,6 @@ export function Player({
     }
     const k = e.key;
     if (k === " " && el.closest("button, a, [role='tab'], input[type='radio'], input[type='checkbox']")) return;
-    const media = videoOk;
     const actions: Record<string, () => void> = {
       " ": togglePlay,
       k: togglePlay,
@@ -266,7 +393,7 @@ export function Player({
     const key = k === "?" ? "?" : k.toLowerCase();
     const a = actions[key];
     if (!a) return;
-    if (!media && key !== "d" && key !== "?") return;
+    if (!mediaOk && key !== "d" && key !== "?") return;
     e.preventDefault();
     a();
   };
@@ -308,7 +435,16 @@ export function Player({
   };
 
   const cueIdx = cues ? activeCueIndex(cues, time) : -1;
+  const activeCue = cues && cueIdx >= 0 ? cues[cueIdx] : null;
+  const currentSlide = slideIdx >= 0 ? slides[slideIdx] : null;
   const shown = descriptions.filter((d) => settings.level === "all" || d.priority === 1);
+
+  const handleLoadedMetadata = (el: HTMLMediaElement) => {
+    if (Number.isFinite(el.duration) && el.duration > 0) {
+      setDuration(el.duration);
+    }
+    applyPendingRestore(el);
+  };
 
   return (
     <>
@@ -325,45 +461,153 @@ export function Player({
             onKeyDown={onKeyDown}
             className="min-w-0 rounded-md border-2 border-border bg-background p-3"
           >
-            {videoCheck === "checking" && <StatusNotice>{t("player.checkingVideo")}</StatusNotice>}
-            {(videoCheck === "missing" || videoError) && (
-              <ErrorNotice title={t("player.videoUnavailableTitle")}>
-                <p>{t("player.videoUnavailableBody", { url: packUrl(id, files.video) })}</p>
-              </ErrorNotice>
-            )}
-            {videoCheck === "present" && !videoError && (
-              <video
-                ref={videoRef}
-                src={packUrl(id, files.video)}
-                preload="metadata"
-                playsInline
-                muted={muted}
-                className="aspect-video w-full bg-black"
-                aria-label={t("player.videoAria", { title: lecture.title })}
-                onClick={togglePlay}
-                onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-                onSeeked={(e) => setTime(e.currentTarget.currentTime)}
-                onLoadedMetadata={(e) =>
-                  Number.isFinite(e.currentTarget.duration) && setDuration(e.currentTarget.duration)
-                }
-                onPlay={() => setPlaying(true)}
-                onPause={() => setPlaying(false)}
-                onEnded={() => setPlaying(false)}
-                onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
-                onRateChange={(e) => setRate(e.currentTarget.playbackRate)}
-                onError={() => setVideoError(true)}
-              >
-                {cues && !captionsError && (
-                  <track
-                    kind="captions"
-                    src={packUrl(id, files.captions)}
-                    srcLang={lecture.lang}
-                    label={t("player.captionsTrackLabel")}
-                    default
-                  />
+            {lowBandwidth ? (
+              <div className="space-y-3">
+                <div className="rounded-md border-2 border-border bg-secondary px-3 py-2">
+                  <p className="font-bold">{t("lowBw.badge")}</p>
+                  {savings && (
+                    <p className="mt-1 text-sm">
+                      {t("lowBw.savingsEstimate", {
+                        saved: savings.savedFormatted,
+                        percent: savings.percent,
+                        audioSize: savings.audioFormatted,
+                        videoSize: savings.videoFormatted,
+                      })}
+                    </p>
+                  )}
+                </div>
+
+                {files.audio && audioCheck === "checking" && (
+                  <StatusNotice>{t("player.checkingAudio")}</StatusNotice>
                 )}
-              </video>
+
+                {(!files.audio || audioCheck === "missing" || audioError) && (
+                  <ErrorNotice title={t("lowBw.missingAudioTitle")}>
+                    <p>{t("lowBw.missingAudioBody")}</p>
+                    <button
+                      type="button"
+                      className={`${btn} mt-3`}
+                      onClick={() => patchGlobalSettings({ lowBandwidth: false })}
+                    >
+                      {t("lowBw.switchToVideo")}
+                    </button>
+                  </ErrorNotice>
+                )}
+
+                {files.audio && audioCheck === "present" && !audioError && (
+                  <>
+                    <audio
+                      ref={(el) => {
+                        mediaRef.current = el;
+                      }}
+                      src={packUrl(id, files.audio)}
+                      preload="metadata"
+                      muted={muted}
+                      aria-label={t("player.audioAria", { title: lecture.title })}
+                      onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+                      onSeeked={(e) => setTime(e.currentTarget.currentTime)}
+                      onLoadedMetadata={(e) => handleLoadedMetadata(e.currentTarget)}
+                      onPlay={() => setPlaying(true)}
+                      onPause={() => setPlaying(false)}
+                      onEnded={() => setPlaying(false)}
+                      onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
+                      onRateChange={(e) => setRate(e.currentTarget.playbackRate)}
+                      onError={() => setAudioError(true)}
+                    />
+
+                    <div className="rounded-md border-2 border-border bg-card p-3 text-card-foreground">
+                      <h3 className="font-bold">{t("lowBw.slideSyncHeading")}</h3>
+                      {slides.length === 0 ? (
+                        <p className="mt-2">{t("player.noSlides")}</p>
+                      ) : currentSlide === null || currentSlide === undefined ? (
+                        <p className="mt-2">
+                          {t("lowBw.beforeFirstSlide", { time: formatTime(slides[0]?.t ?? 0) })}
+                        </p>
+                      ) : (
+                        <div className="mt-2 space-y-2">
+                          {currentSlide.thumb && <img
+                            src={packUrl(id, currentSlide.thumb)}
+                            alt=""
+                            className="w-full rounded-sm border border-border"
+                          />}
+                          <p>
+                            <span className="font-bold">
+                              {t("lowBw.currentSlideLabel", {
+                                index: slideIdx + 1,
+                                total: slides.length,
+                                time: formatTime(currentSlide.t),
+                              })}
+                            </span>{" "}
+                            {currentSlide.ocr_text}
+                          </p>
+                        </div>
+                      )}
+
+                      {slides.length > 0 && (
+                        <label className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2">
+                          <input
+                            type="checkbox"
+                            className="size-5 shrink-0"
+                            checked={announceSlides}
+                            onChange={(e) => setAnnounceSlides(e.target.checked)}
+                          />
+                          <span>{t("lowBw.announceSlidesCheckbox")}</span>
+                        </label>
+                      )}
+                    </div>
+
+                    {captionsOn && activeCue && (
+                      <p className="caption-sized rounded-md border-2 border-border bg-secondary p-2">
+                        {activeCue.text}
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            ) : (
+              <>
+                {videoCheck === "checking" && <StatusNotice>{t("player.checkingVideo")}</StatusNotice>}
+                {(videoCheck === "missing" || videoError) && (
+                  <ErrorNotice title={t("player.videoUnavailableTitle")}>
+                    <p>{t("player.videoUnavailableBody", { url: packUrl(id, files.video) })}</p>
+                  </ErrorNotice>
+                )}
+                {videoCheck === "present" && !videoError && (
+                  <video
+                    ref={(el) => {
+                      mediaRef.current = el;
+                    }}
+                    src={packUrl(id, files.video)}
+                    preload="metadata"
+                    playsInline
+                    muted={muted}
+                    className="aspect-video w-full bg-black"
+                    aria-label={t("player.videoAria", { title: lecture.title })}
+                    onClick={togglePlay}
+                    onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+                    onSeeked={(e) => setTime(e.currentTarget.currentTime)}
+                    onLoadedMetadata={(e) => handleLoadedMetadata(e.currentTarget)}
+                    onPlay={() => setPlaying(true)}
+                    onPause={() => setPlaying(false)}
+                    onEnded={() => setPlaying(false)}
+                    onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
+                    onRateChange={(e) => setRate(e.currentTarget.playbackRate)}
+                    onError={() => setVideoError(true)}
+                  >
+                    {cues && !captionsError && (
+                      <track
+                        kind="captions"
+                        src={packUrl(id, files.captions)}
+                        srcLang={lecture.lang}
+                        label={t("player.captionsTrackLabel")}
+                        default
+                      />
+                    )}
+                  </video>
+                )}
+              </>
             )}
+
             {engine.active && settings.mode !== "text" && (
               <p className="caption-sized mt-2 rounded-md border-2 border-border p-2">
                 <span className="font-bold">{t("player.describingLabel")}</span>{" "}
@@ -372,7 +616,7 @@ export function Player({
                     {t("player.uncertainBadge")}
                   </span>
                 )}
-                {engine.active.confidence_label === "uncertain" ? "Possibly: " : ""}
+                {engine.active.confidence_label === "uncertain" ? t("player.possiblyPrefix") + " " : ""}
                 {engine.active.text}
               </p>
             )}
@@ -387,7 +631,7 @@ export function Player({
                   max={duration || 0}
                   step={1}
                   value={Math.min(time, duration)}
-                  disabled={!videoOk}
+                  disabled={!mediaOk}
                   onChange={(e) => seek(Number(e.target.value))}
                   aria-valuetext={t("player.positionValuetext", {
                     current: spokenTime(time),
@@ -399,28 +643,28 @@ export function Player({
                 {formatTime(time)} / {formatTime(duration)}
               </p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={btn} onClick={togglePlay} disabled={!videoOk}>
+                <button type="button" className={btn} onClick={togglePlay} disabled={!mediaOk}>
                   {playing ? t("player.pause") : t("player.play")}
                 </button>
-                <button type="button" className={btn} onClick={() => seekBy(-10)} disabled={!videoOk}>
+                <button type="button" className={btn} onClick={() => seekBy(-10)} disabled={!mediaOk}>
                   {t("player.back10")}
                 </button>
-                <button type="button" className={btn} onClick={() => seekBy(10)} disabled={!videoOk}>
+                <button type="button" className={btn} onClick={() => seekBy(10)} disabled={!mediaOk}>
                   {t("player.forward10")}
                 </button>
-                <button type="button" className={btn} onClick={toggleMute} disabled={!videoOk} aria-pressed={muted}>
+                <button type="button" className={btn} onClick={toggleMute} disabled={!mediaOk} aria-pressed={muted}>
                   {t("player.mute")}
                 </button>
                 <button
                   type="button"
                   className={btn}
                   onClick={toggleCaptions}
-                  disabled={!videoOk || !!captionsError}
+                  disabled={!mediaOk || !!captionsError}
                   aria-pressed={captionsOn}
                 >
                   {t("player.captions")}
                 </button>
-                <button type="button" className={btn} onClick={fullscreen} disabled={!videoOk}>
+                <button type="button" className={btn} onClick={fullscreen} disabled={!mediaOk}>
                   {t("player.fullscreen")}
                 </button>
                 <button type="button" className={btn} onClick={openHelp}>
@@ -444,7 +688,7 @@ export function Player({
                     max={1}
                     step={0.05}
                     value={volume}
-                    disabled={!videoOk}
+                    disabled={!mediaOk}
                     onChange={(e) => setVolume(Number(e.target.value))}
                     aria-valuetext={t("player.volumeValuetext", { percent: Math.round(volume * 100) })}
                   />
@@ -454,10 +698,12 @@ export function Player({
                   <select
                     className={`${btn} mt-1 block max-w-full`}
                     value={rate}
-                    disabled={!videoOk}
+                    disabled={!mediaOk}
                     onChange={(e) => {
-                      const v = videoRef.current;
-                      if (v) v.playbackRate = Number(e.target.value);
+                      const nextRate = Number(e.target.value);
+                      setRate(nextRate);
+                      const el = mediaRef.current;
+                      if (el) el.playbackRate = nextRate;
                     }}
                   >
                     {SPEEDS.map((s) => (
@@ -512,7 +758,7 @@ export function Player({
                   </select>
                 </label>
               </div>
-              {!videoOk && <p className="mt-2">{t("player.noMediaDescriptionsNote")}</p>}
+              {!mediaOk && <p className="mt-2">{t("player.noMediaDescriptionsNote")}</p>}
             </fieldset>
           </div>
           <p role="status" className="mt-2 min-h-6">
@@ -571,7 +817,7 @@ export function Player({
                         type="button"
                         className="cue min-h-11 w-full rounded-md p-2 text-left"
                         aria-current={i === cueIdx ? "true" : undefined}
-                        disabled={!videoOk}
+                        disabled={!mediaOk}
                         onClick={() => seek(c.start)}
                       >
                         <span className="font-bold tabular-nums">{formatTime(c.start)}</span> {c.text}
@@ -600,7 +846,7 @@ export function Player({
                           {t("player.uncertainBadge")}
                         </span>
                       )}
-                      {d.confidence_label === "uncertain" ? "Possibly: " : ""}
+                      {d.confidence_label === "uncertain" ? t("player.possiblyPrefix") + " " : ""}
                       {d.text}
                     </p>
                     <p className="mt-1 text-sm">
@@ -614,7 +860,7 @@ export function Player({
                       <button
                         type="button"
                         className={btn}
-                        disabled={!videoOk}
+                        disabled={!mediaOk}
                         onClick={() => seek(d.t)}
                         aria-label={t("player.goToTime", { time: formatTime(d.t) })}
                       >
@@ -641,12 +887,12 @@ export function Player({
                 <ol className="space-y-3">
                   {slides.map((s, i) => (
                     <li key={`${s.t}-${i}`} className="rounded-md border-2 border-border p-3">
-                      <img
+                      {s.thumb && <img
                         src={packUrl(id, s.thumb)}
                         alt=""
                         className="w-full rounded-sm border border-border"
                         loading="lazy"
-                      />
+                      />}
                       <p className="mt-2">
                         <span className="font-bold">
                           {t("player.slideHeading", { index: i + 1, time: formatTime(s.t) })}
@@ -656,7 +902,7 @@ export function Player({
                       <button
                         type="button"
                         className={`${btn} mt-2`}
-                        disabled={!videoOk}
+                        disabled={!mediaOk}
                         onClick={() => seek(s.t)}
                         aria-label={t("player.goToSlideAria", { time: formatTime(s.t), index: i + 1 })}
                       >

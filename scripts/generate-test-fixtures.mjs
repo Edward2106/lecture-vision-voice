@@ -65,6 +65,7 @@ export function generateFixtures() {
   mkdirSync(AUDIO_DIR, { recursive: true });
   mkdirSync(SLIDES_DIR, { recursive: true });
 
+  writeFileSync(path.join(OUT_DIR, "lecture-audio.wav"), createSineWavBuffer(5.0, 220));
   writeFileSync(path.join(AUDIO_DIR, "d1.wav"), createSineWavBuffer(0.6, 440));
   writeFileSync(path.join(AUDIO_DIR, "d2.wav"), createSineWavBuffer(0.6, 554.37));
 
@@ -131,7 +132,12 @@ export function generateFixtures() {
     },
     files: {
       video: videoFile,
+      audio: "lecture-audio.wav",
       captions: "captions.vtt",
+    },
+    sizes: {
+      video_bytes: 52_428_800,
+      audio_bytes: 4_194_304,
     },
     descriptions: [
       {

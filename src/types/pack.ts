@@ -14,6 +14,15 @@ export interface LectureMeta {
 export interface PackFiles {
   video: string;
   captions: string;
+  /** Optional audio-only lecture recording used in low-bandwidth mode. */
+  audio?: string | null;
+}
+
+export interface PackSizes {
+  video_bytes?: number;
+  audio_bytes?: number;
+  captions_bytes?: number;
+  descriptions_audio_bytes?: number;
 }
 
 export interface Description {
@@ -40,6 +49,7 @@ export interface Slide {
 export interface PackManifest {
   lecture: LectureMeta;
   files: PackFiles;
+  sizes?: PackSizes;
   descriptions: Description[];
   slides: Slide[];
 }

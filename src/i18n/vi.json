@@ -181,7 +181,7 @@
   "player.editSave": "Lưu",
 
   "lowBw.badge": "Chế độ tiết kiệm băng thông (chỉ âm thanh)",
-  "lowBw.savingsEstimate": "Ước tính dữ liệu tiết kiệm: khoảng {saved} ({audioSize} âm thanh so với {videoSize} video).",
+  "lowBw.savingsEstimate": "Ước tính dữ liệu tiết kiệm: khoảng  {saved} ({percent}, {audioSize} / {videoSize}).",
   "lowBw.missingAudioTitle": "Không có tệp chỉ âm thanh",
   "lowBw.missingAudioBody": "Gói bài giảng này không có tệp âm thanh riêng có thể phát. Video không được tải xuống vì chế độ tiết kiệm băng thông đang bật.",
   "lowBw.switchToVideo": "Chuyển lại sang chế độ video",

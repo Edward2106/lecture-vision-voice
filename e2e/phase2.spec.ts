@@ -433,3 +433,19 @@ test.describe("Phase 2 Real-Browser Accessibility & Playback Verification", () =
     expect(guards.pageErrors).toEqual([]);
   });
 });
+
+test("saved audio-only preference plays descriptions without a video request", async ({ page }) => {
+  generateFixtures();
+  await mountSyntheticFixtureRoutes(page, Buffer.alloc(0));
+  const videos: string[] = [];
+  page.on("request", req => { if (/\/video\.(webm|mp4)/.test(req.url())) videos.push(req.method()); });
+  await page.addInitScript(() => localStorage.setItem("lecturesight-settings-v1", JSON.stringify({
+    lowBandwidth: true, descriptionMode: "text"
+  })));
+  await page.goto("/watch/synthetic-fixture");
+  await expect(page.locator("audio")).toHaveCount(1);
+  await expect(page.locator("video")).toHaveCount(0);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.locator("[aria-live='polite']")).toContainText("Title card");
+  expect(videos).toEqual([]);
+});

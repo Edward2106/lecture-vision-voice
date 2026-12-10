@@ -186,6 +186,7 @@ export interface EngineMessages {
 }
 
 export interface EngineOptions {
+  mediaSource?: string;
   videoRef: RefObject<HTMLMediaElement | null>;
   /** False when no playable media: the engine then stays idle. */
   enabled: boolean;
@@ -482,7 +483,7 @@ export function useDescriptionEngine(o: EngineOptions) {
       video.removeEventListener("pause", onPause);
       video.removeEventListener("ended", onEnded);
     };
-  }, [o.videoRef, o.enabled, cancelAll, pump, syncVolume]);
+  }, [o.videoRef, o.enabled, o.mediaSource, cancelAll, pump, syncVolume]);
 
   // Mode, detail level, or lecture pack change: drop pending work and reset crossing cursor.
   const prevPackId = useRef(o.packId);
@@ -497,7 +498,7 @@ export function useDescriptionEngine(o: EngineOptions) {
     // At t=0 (initial mount or before playback) keep an inclusive cursor so a description at 0 still fires.
     const now = o.videoRef.current?.currentTime ?? 0;
     cursor.current = now <= 0 ? initialCursor() : resetCursor(now);
-  }, [o.mode, o.level, o.packId, o.videoRef, cancelAll]);
+  }, [o.mode, o.level, o.packId, o.mediaSource, o.videoRef, cancelAll]);
 
   // Unmount cleanup: cancel active/queued work and restore user volume synchronously.
   useEffect(() => cancelAll, [cancelAll]);
