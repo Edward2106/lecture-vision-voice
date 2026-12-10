@@ -1,35 +1,214 @@
 # LectureSight
 
-LectureSight is an accessible lecture player for blind and low-vision students. When a lecturer points to a chart, equation or slide without explaining it aloud, the player can insert a prepared description in a speech gap or pause the lecture to describe the visual.
+**An accessible, offline-capable lecture player that fills unspoken visual gaps—slides, equations, and charts—for blind and low-vision students.**
 
-## Architecture and features
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![CI](https://github.com/Edward2106/lecture-vision-voice/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
 
-An external, offline pipeline produces a lecture pack. TanStack Start and Nitro serve the React application. The browser loads and validates static pack files with TanStack Query, synchronizes descriptions and captions against the native media timeline, and stores preferences and edits on the device. The project uses TypeScript, Vite, Tailwind CSS, Radix/shadcn components and a Bun lockfile.
+<!-- TODO: Add real UI screenshots (e.g., docs/devpost/screenshots/) with descriptive alt text once captured -->
 
-| Route | What to try |
-| --- | --- |
-| `/` | Browse packs with titles, licenses, durations and mock-data warnings. |
-| `/watch/<id>` | Use keyboard controls, transcript cues, slide OCR, description log, local edits and JSON export. Open Shortcuts to discover the player commands. |
-| `/evidence` | Read the offline evaluation and its limitations when the authors supply results. |
-| `/about` | Read credits, the AI-use disclosure and accessibility limitations. |
+---
 
-The description engine supports Off, Audio (mixed), Pause and describe, and Text only. It schedules descriptions by playback time and priority, ducks lecture volume where appropriate, cancels the queue on seeks, and labels uncertain descriptions. Missing recordings can use an available on-device speech voice. Text announcements cover devices without a local voice.
+## Table of Contents
 
-## Install, run and test
+1. [The Problem](#the-problem)
+2. [What LectureSight Does](#what-lecturesight-does)
+3. [Key Features](#key-features)
+4. [How It Works](#how-it-works)
+5. [Repository Structure](#repository-structure)
+6. [Quick Start (Web App)](#quick-start-web-app)
+7. [Running the Offline Pipeline (Google Colab)](#running-the-offline-pipeline-google-colab)
+8. [Pack & Evidence Schemas](#pack--evidence-schemas)
+9. [Evaluation Methodology](#evaluation-methodology)
+10. [Accessibility](#accessibility)
+11. [Privacy & Security](#privacy--security)
+12. [Limitations & Known Issues](#limitations--known-issues)
+13. [Hackathon Context & Demo Guide](#hackathon-context--demo-guide)
+14. [AI-Use Disclosure](#ai-use-disclosure)
+15. [License & Credits](#license--credits)
+16. [Acknowledgements](#acknowledgements)
 
-Use Bun to install from `bun.lock` and Node compatible with the installed Vite and Vitest versions. This checkout was tested with Node 26.14.0. Chromium is required for browser tests. From the repository root:
+---
 
-```powershell
-bun install --frozen-lockfile
-node ./node_modules/@playwright/test/cli.js install chromium
-node ./node_modules/vite/bin/vite.js dev --host 127.0.0.1 --port 4173 --strictPort
+## The Problem
+
+In recorded STEM and university lectures, instructors routinely refer to visual material without reading it aloud—saying *"as you can see here"*, *"plugging this into the second term"*, or *"notice where the curve flattens"* while gesturing at a slide, equation, or plot. Students who are blind or have low vision hear the spoken transcript while losing the visual referent needed to follow the argument.
+
+---
+
+## What LectureSight Does
+
+Commercial and assistive AI tools already exist that describe an entire screen or image on demand, or generate full-video audio description tracks. Rather than reading every slide from top to bottom or running live cloud inference while a student listens, LectureSight explores an **evaluated, gap-targeted offline design**:
+
+1. **Targets unspoken visual gaps:** An offline pipeline compares what the lecturer says against what appears on screen and drafts concise descriptions only where visual information is referenced or essential to comprehension.
+2. **Fits the lecture timeline:** Short descriptions (`placement: "gap"`) play inside natural speech pauses while ducking lecture audio to 30%, whereas denser equations or chart explanations (`placement: "pause"`) can automatically pause the lecture and resume cleanly afterward.
+3. **Separates AI generation from student playback:** All AI processing runs offline ahead of time to produce a static lecture pack. The student-facing web player (`web/`) contains **no runtime AI, no backend database, no accounts, and no telemetry**.
+
+---
+
+## Key Features
+
+- **Four Description Modes:**
+  - **Audio (mixed):** Plays description audio over lecture media while ducking lecture volume to `30%`.
+  - **Pause and describe:** Pauses lecture playback for pause-placed (or all) descriptions, batches consecutive pause items smoothly, and auto-resumes unless the student manually paused or sought.
+  - **Text only:** Announces descriptions silently via `aria-live="polite"` status banners without interrupting audio.
+  - **Off:** Standard lecture playback with synchronized captions and panels.
+- **Detail Levels:** Toggle between **All descriptions** (`priority` 1 and 2) and **Essential only** (`priority` 1).
+- **Explicit Uncertainty Labels:** Descriptions marked `"uncertain"` render a visible **Uncertain** badge and prepend **"Possibly:"** when spoken so lower-confidence AI drafts are never presented as ground truth.
+- **Multi-Tier Local Fallback:** When a description has no recorded audio clip (or has been edited locally), LectureSight falls back to an **on-device** browser speech voice (`voice.localService === true`), and degrades to polite text announcements if no local OS voice exists or autoplay is blocked.
+- **Scoped Keyboard Shortcuts:** `Space` / `K` (play/pause), `J` / `L` (±10 s seek), `M` (mute), `C` (captions), `D` (descriptions on/off), and `?` (shortcuts help)—active strictly while focus is inside the player region (WCAG 2.1.4).
+- **Synchronized Panels & Local Editing:** WebVTT **Transcript** (preserving math inequalities such as `0 < x` and `x > 1` with click-to-seek and `aria-current`), **Description log** (with browser-local editing and **Download descriptions (JSON)** export), and **Slides** (thumbnails + OCR text).
+- **Accessible Display & Audio Settings:** Versioned settings dialog controlling description mode, detail level, fallback voice speed, caption/transcript text size, reading font (**Atkinson Hyperlegible**, **Lexend**, or **System**), color theme (**Light**, **Dark**, **System**), **Reduce motion**, **Low-bandwidth mode**, and UI language, applied before first paint to prevent visual flash.
+- **Low-Bandwidth Audio-Only Mode:** Plays an optional audio-only lecture file (`files.audio`) and synchronizes slide text while suppressing all video HTTP probes and downloads, displaying estimated byte savings when `sizes` metadata is provided.
+- **Bilingual Interface:** Complete typed **English (`en`)** and **Vietnamese (`vi`)** UI localization (while keeping lecture media in its original source language).
+- **Installable Offline PWA:** Production builds generate a hashed service worker (`sw.js`) that caches the app shell and allows saving individual lecture packs (`manifest.json`, `captions.vtt`, slides, description audio, and audio-only lecture tracks with HTTP `206` byte-range support) in browser Cache Storage.
+- **Honest Evaluation Viewer (`/evidence`):** Validates optional static evaluation output (`web/public/packs/evidence.json`) and renders accessible comparison tables with row/column headers alongside visual bars.
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+  subgraph Pipeline["Offline Pipeline (Python / Colab)"]
+    V["Lecture Video"] --> ASR["ASR Captions (.vtt)"]
+    V --> OCR["Slide Frames & OCR"]
+    ASR --> GAP["Visual-Gap Detection & Grounded Descriptions"]
+    OCR --> GAP
+    GAP --> TTS["Description Audio + Optional Audio-Only Lecture"]
+  end
+
+  subgraph Pack["Static Pack (web/public/packs/<id>/)"]
+    MAN["manifest.json"]
+    CAP["captions.vtt"]
+    AUD["audio/* + lecture-audio.*"]
+    SLI["slides/*"]
+  end
+
+  subgraph WebApp["LectureSight Web Player (web/ — No Runtime AI)"]
+    VAL["Schema & Path Validator"]
+    ENG["Timeline Scheduler & Description Engine"]
+    PWA["Service Worker Cache + localStorage"]
+  end
+
+  Pipeline --> Pack
+  Pack --> VAL
+  VAL --> ENG
+  PWA <--> ENG
 ```
 
-Open http://127.0.0.1:4173. Development mode leaves the production service worker disabled. Direct Node commands work on Windows installations that block executable shims.
+1. **Offline pack creation:** A Python workflow (designed for Google Colab) processes a lecture recording once to produce WebVTT captions, slide thumbnails with OCR text, timestamped visual-gap descriptions (`"ocr"`, `"vlm"`, or `"human_edit"`), synthesized description clips, and an optional audio-only lecture file.
+2. **Static pack validation:** In the browser, [web/src/lib/packs.ts](web/src/lib/packs.ts) validates every JSON and media asset, rejects SPA HTML fallback responses as missing files, and confines all paths inside `/packs/<id>/`.
+3. **Deterministic playback:** [web/src/lib/scheduler.ts](web/src/lib/scheduler.ts) and [web/src/hooks/useDescriptionEngine.ts](web/src/hooks/useDescriptionEngine.ts) synchronize descriptions against the HTML5 `<video>` or `<audio>` timeline without calling any external AI service.
 
-Build the default production target with `node ./node_modules/vite/bin/vite.js build`. To preview production locally with SSR and service workers, build the Nitro Node target in PowerShell:
+See [docs/architecture.md](docs/architecture.md) for further technical details.
+
+---
+
+## Repository Structure
+
+```text
+lecture-vision-voice/
+├── README.md                    # Project overview, setup, schemas, and verification scope
+├── LICENSE                      # Apache License 2.0 (software source code)
+├── NOTICE                       # Attribution notice under Apache-2.0
+├── CREDITS.md                   # Libraries, fonts, icons, browser APIs, and asset credits
+├── THIRD_PARTY_LICENSES.md      # Full license inventory of 526 installed npm packages
+├── AI_USAGE.md                  # Disclosure of offline pipeline AI and coding assistants
+├── CONTRIBUTING.md              # Local setup, required checks, and accessibility rules
+├── CODE_OF_CONDUCT.md           # Contributor Covenant 2.1
+├── SECURITY.md                  # Security boundaries and vulnerability reporting policy
+├── CHANGELOG.md                 # Project history (Keep a Changelog)
+├── AGENTS.md                    # Project coding-agent and architectural guardrails
+├── .gitignore                   # Node/Bun/Vite/Nitro, Playwright, Python/Colab, media rules
+├── .env.example                 # Optional build/preview environment variable names (no secrets)
+├── .editorconfig                # Consistent cross-editor indentation and line endings
+├── .github/workflows/ci.yml     # GitHub Actions CI (typecheck, Vitest, production build)
+│
+├── web/                         # React + TanStack Start + Vite + Tailwind web application
+│   ├── package.json             # Web scripts and dependencies
+│   ├── bun.lock                 # Frozen Bun lockfile
+│   ├── vite.config.ts           # TanStack Start + Nitro + offline service-worker build plugin
+│   ├── vitest.config.ts         # Vitest + jsdom unit/component test configuration
+│   ├── playwright.config.ts     # Chromium dev-server E2E & axe-core configuration
+│   ├── playwright.production.config.ts # Chromium Nitro production & offline PWA configuration
+│   ├── tsconfig.json            # Strict TypeScript configuration
+│   ├── public/
+│   │   ├── manifest.webmanifest # PWA web app manifest
+│   │   ├── icons/               # 192px, 512px, and maskable PWA icons
+│   │   └── packs/               # index.json and demo-mock/ static fixture pack
+│   ├── scripts/
+│   │   ├── offline-worker.js    # Service worker template injected with hashed shell assets
+│   │   └── generate-test-fixtures.mjs # Isolated synthetic WAV/VTT/SVG test generator
+│   ├── src/
+│   │   ├── components/          # Player, Evidence, Offline, Preferences, SettingsDialog, Notices, ui/
+│   │   ├── context/             # SettingsContext provider
+│   │   ├── hooks/               # useDescriptionEngine, useAnnouncer
+│   │   ├── i18n/                # Typed English (en.json) and Vietnamese (vi.json) dictionaries
+│   │   ├── lib/                 # packs, scheduler, settings, storage, vtt, low-bandwidth, offline, evidence
+│   │   ├── routes/              # /, /watch/$id, /evidence, /about, __root.tsx
+│   │   ├── test/                # 13 Vitest unit, integration, and axe-core test suites (83 tests)
+│   │   └── types/               # PackManifest TypeScript definitions
+│   ├── e2e/                     # Development Chromium E2E & WCAG 2.2 AA playback suite
+│   └── e2e-production/          # Production Nitro offline PWA & multilingual accessibility matrix
+│
+└── docs/                        # Architecture, schemas, accessibility, limitations & reports
+    ├── architecture.md
+    ├── schema.md
+    ├── a11y-checklist.md
+    ├── test-log.md
+    ├── limitations.md
+    ├── LICENSES.md
+    ├── phase2-verification-report.md
+    ├── phase3-verification-report.md
+    ├── phase3-progress.md
+    ├── CLEANUP_PLAN.md
+    └── CLEANUP_REPORT.md
+```
+
+---
+
+## Quick Start (Web App)
+
+### Prerequisites
+
+- **Bun** (`>= 1.3`, matching `web/bun.lock`)
+- **Node.js** (`^20.19.0` or `>= 22.12.0`, required by Vite 8 and Playwright)
+- **Chromium** (optional, required only for Playwright browser tests)
+
+### Install, Run & Test
+
+All web commands run inside `web/`:
+
+```bash
+cd web
+bun install --frozen-lockfile
+
+# Start development server
+bun run dev
+
+# Run unit & component tests (83 tests) and TypeScript typecheck
+bunx vitest run
+bunx tsc --noEmit
+
+# Build default production bundle (.output/)
+bun run build
+```
+
+### Production SSR & Offline PWA Preview
+
+Service worker caching (`sw.js`) is enabled only in production builds over `localhost` / `127.0.0.1` or HTTPS. To build and run the local Node production server:
+
+```bash
+cd web
+NITRO_PRESET=node-server bun run build
+HOST=127.0.0.1 PORT=4180 node .output/server/index.mjs
+```
+
+In Windows PowerShell (including machines where Device Guard blocks `.bin/*.exe` shims):
 
 ```powershell
+cd web
 $env:NITRO_PRESET = 'node-server'
 node ./node_modules/vite/bin/vite.js build
 $env:HOST = '127.0.0.1'
@@ -37,58 +216,69 @@ $env:PORT = '4180'
 node .output/server/index.mjs
 ```
 
-Open http://127.0.0.1:4180. A new PowerShell session restores the default preset. The application requires a secure context (HTTPS or localhost) for offline storage.
+Open http://127.0.0.1:4180. To run the Chromium Playwright suites:
 
-```powershell
-node ./node_modules/vitest/vitest.mjs run
-node ./node_modules/typescript/bin/tsc --noEmit
-node ./node_modules/@playwright/test/cli.js test
-# After the Node production build, with port 4180 free
-node ./node_modules/@playwright/test/cli.js test -c playwright.production.config.ts
+```bash
+cd web
+bunx playwright install chromium
+bunx playwright test
+# After building with NITRO_PRESET=node-server (with port 4180 free):
+bunx playwright test -c playwright.production.config.ts
 ```
 
-When your own verified Node preview is running on 4180, set `$env:LECTURESIGHT_REUSE_PREVIEW='1'` for the last command. Browser tests generate isolated fixtures under `test-fixtures/`. Chromium generates a test video when needed. The fixture generator can also use FFmpeg when available.
+---
 
-## Add an offline-pipeline pack
+## Running the Offline Pipeline (Google Colab)
 
-1. Create a folder named with letters, digits, underscores or hyphens under `public/packs/`. Use the same ID in the manifest and library index.
-2. Add the actual licensed lecture media, captions, slide thumbnails and available description recordings. Use pack-relative paths. The parser rejects absolute URLs, traversal, backslashes, query strings, fragments and percent-encoded paths.
-3. Write the manifest and add an entry `{"id":"your-pack-id"}` to the `packs` array in `index.json`. Set `lecture.mock` to false only for actual pipeline output. Verify timing, captions, labels, licensing and all media in the player before presenting it.
+<!-- TODO: Add notebooks/<pipeline_notebook>.ipynb once the Colab notebook is committed to this repository -->
 
-```text
-public/packs/
-  index.json
-  evidence.json                 optional, supplied by evaluation authors
-  <id>/
-    manifest.json
-    captions.vtt
-    video.mp4
-    lecture-audio.wav           optional
-    slides/                     image files referenced by the manifest
-    audio/                      description recordings
-```
+> **Repository note:** This repository currently houses the LectureSight web player (`web/`). The Python offline pack-generation notebook runs externally on Google Colab.
 
-The following is the manifest schema in TypeScript notation. Times and durations are in seconds.
+1. **Colab Secrets (by variable name only):** Store any model/API credentials strictly inside Google Colab Secrets (`google.colab.userdata`) or environment variables (for example, `GEMINI_API_KEY` or `OPENAI_API_KEY` if your VLM step uses a hosted multimodal API)—never hardcode keys in notebook cells or commit cell outputs.
+2. **Expected pipeline output folder (`<pack-id>/`):**
+   - `manifest.json` (with `"mock": false` only for real pipeline output and accurate `lecture.license`)
+   - `captions.vtt` (WebVTT captions)
+   - `video.mp4` (licensed lecture video) and optional `lecture-audio.wav` / `.mp3` (for low-bandwidth & offline playback)
+   - `slides/` (slide thumbnail images) and `audio/` (description audio clips)
+3. **Registering a pack in the web app:**
+   - Copy `<pack-id>/` into `web/public/packs/<pack-id>/` (using only letters, digits, underscores, or hyphens in `<pack-id>`).
+   - Add `{ "id": "<pack-id>" }` to the `"packs"` array in `web/public/packs/index.json`.
+   - Start the web app and verify media playback, caption sync, slide OCR, and uncertainty badges before publishing.
+
+---
+
+## Pack & Evidence Schemas
+
+Full field rules and validation behavior are documented in [docs/schema.md](docs/schema.md).
+
+### Pack Manifest (`web/public/packs/<id>/manifest.json`)
 
 ```ts
 {
-  lecture: { id: string, title: string, lang: string, duration_s: number, license: string, mock: boolean },
-  files: { video: string, captions: string, audio?: string | null },
-  sizes?: { video_bytes?: number, audio_bytes?: number, captions_bytes?: number, descriptions_audio_bytes?: number },
+  lecture: {
+    id: string, title: string, lang: string,
+    duration_s: number, license: string, mock: boolean
+  },
+  files: {
+    video: string, captions: string,
+    audio?: string | null                 // optional audio-only lecture track
+  },
+  sizes?: {                               // optional positive byte counts for savings estimates
+    video_bytes?: number, audio_bytes?: number,
+    captions_bytes?: number, descriptions_audio_bytes?: number
+  },
   descriptions: Array<{
     id: string, t: number, text: string, audio: string | null, duration_s: number,
-    placement: "gap" | "pause", priority: 1 | 2, source: "ocr" | "vlm" | "human_edit",
-    grounded_score: number, confidence_label: "high" | "uncertain"
+    placement: "gap" | "pause", priority: 1 | 2,
+    source: "ocr" | "vlm" | "human_edit",
+    grounded_score: number,               // 0..1; never displayed as measured accuracy
+    confidence_label: "high" | "uncertain"
   }>,
   slides: Array<{ t: number, thumb: string, ocr_text: string }>
 }
 ```
 
-Priority 1 is essential. Use null for an absent description recording. The parser accepts finite grounded scores from 0 to 1. The app never presents this field as measured performance. Optional byte sizes must be finite and positive. Invalid optional values are ignored individually. Missing resources and SPA fallback pages produce notices. A missing thumbnail or OCR field can leave a slide with only its other content.
-
-## Evidence data
-
-Supply actual evaluation output at `public/packs/evidence.json`. The repository ships without results. Version 1 uses the following fields:
+### Offline Evaluation Summary (`web/public/packs/evidence.json`, optional)
 
 ```ts
 {
@@ -99,31 +289,112 @@ Supply actual evaluation output at `public/packs/evidence.json`. The repository 
     pipeline: { precision: number, recall: number, f1: number },
     baseline: { name?: string, precision: number, recall: number, f1: number }
   },
-  grounding_rate: number, gap_fit_rate: number,
-  qa_proxy: { with_descriptions: number, without_descriptions: number,
-              n_questions?: number, judge?: string },
+  grounding_rate: number,
+  gap_fit_rate: number,
+  qa_proxy: {
+    with_descriptions: number, without_descriptions: number,
+    n_questions?: number, judge?: string
+  },
   notes?: string
 }
 ```
 
-Rates must be finite numbers in [0, 1]. Counts must be non-negative safe integers. Missing or invalid values are shown as unavailable. Valid sibling values survive. Unsupported versions, malformed JSON and records with no usable metric or scope count produce an invalid-data message. A 404 or SPA HTML fallback shows “No evaluation data yet” or “Chưa có dữ liệu đánh giá”. Captioned tables give the values represented by the bars. Gold annotations are needed to evaluate detection. A QA proxy cannot establish student learning outcomes.
+---
 
-## Preferences, low bandwidth and offline operation
+## Evaluation Methodology
 
-Settings in the header and player control description mode, detail, speech rate, caption size, font, theme, reduced motion, audio-only playback and interface language. `lecturesight-settings-v1` stores validated fields in localStorage and migrates legacy preferences. A pre-paint script applies appearance preferences. Per-pack corrections use `lecturesight-edits:<id>`. Resetting preferences and removing an offline copy are separate actions. English and Vietnamese UI dictionaries support interpolation and plurals. Lecture content stays in its source language. Vietnamese UI strings still need human language review.
+LectureSight's offline evaluation design compares gap-targeted descriptions against human-annotated **gold visual-reference cues** and a heuristic baseline across four dimensions:
 
-Low-bandwidth mode uses a separate native audio element. It skips video probes and downloads, and synchronizes the last slide at or before the playhead. Switching restores playback state after metadata arrives. With missing audio, the text panels and an explicit switch-back action remain available. The estimated lecture-media difference and percentage appear only when both sizes are usable and the video is larger.
+1. **Cue detection (`detection`):** Precision, recall, and F1 against gold-annotated timestamps where a lecturer refers to unverbalized visual content.
+2. **Visual grounding (`grounding_rate`):** Share of generated descriptions supported by on-screen slide text or visual elements.
+3. **Speech-gap timing fit (`gap_fit_rate`):** Share of gap-placed descriptions whose audio duration fits cleanly inside natural speech pauses.
+4. **Question-answering proxy (`qa_proxy`):** Offline QA accuracy on visual-dependent lecture questions using transcript + descriptions versus transcript alone.
 
-Production registers a versioned service worker. Opening a pack saves its manifest, captions, supplied slide images, description recordings and separate lecture audio in browser Cache Storage. Watch the offline status before disconnecting. A partial copy can still contain useful material. The remove button deletes the pack copy and turns off automatic saving for that pack until you choose to save again. Full video stays online. Cached audio supports byte-range playback. Storage quota, browser eviction, absent files and private browsing can limit availability.
+**Where results are reported:** This repository ships **without** an `eval/results/` directory or `web/public/packs/evidence.json` file so that no placeholder numbers are ever mistaken for real benchmarks. When an evaluation run writes `web/public/packs/evidence.json`, its validated tables and caveats are rendered on the `/evidence` route.
 
-The worker caches the local app shell and visited navigation responses. Keep the page open until saving finishes on the first visit. External Google Fonts use normal browser loading with local fallbacks offline. An available worker update offers a reload action so the student can choose when to interrupt playback.
+**Methodological caveats:**
+- Small gold-annotated clip sets have wide statistical uncertainty and may not generalize across disciplines or lecturing styles.
+- Automated or LLM-judged QA proxy scores measure information presence in text, **not** comprehension or learning outcomes for blind or low-vision students.
+- Offline pipeline metrics are not a human user study with blind learners.
 
-To install, open the production site in a browser with PWA support and choose its install or Add to Home Screen action when available. Launch the installed app, open a lecture while connected and check its offline status before disconnecting.
+---
 
-## Accessibility, demonstration and verification
+## Accessibility
 
-Use the skip link, visible focus indicators, caption controls, tab panels, accessible dialogs, theme choices, reduced motion and forced colors. Begin a demonstration at the library, open the demo lecture, review its descriptions and slides, switch language, then open Settings. The checked-in demo intentionally lacks playable lecture media. Its warning reads **MOCK DATA: not real pipeline output**. Use the isolated browser suite to demonstrate timed playback and offline audio until a real pack is available.
+> **Important:** LectureSight is built around WCAG 2.2 Level AA engineering practices and automated verification, **but makes no certified WCAG conformance claim**.
 
-AI coding assistants contributed to development. Description generation, when used, happens outside this application. Runtime functionality uses static resources, browser media and local speech. There are no AI API calls, accounts, databases, analytics or application secrets.
+### Implemented & Automated Verification
+- **Semantic structure & navigation:** Landmarks (`header`, `nav`, `main`, `footer`), `"Skip to main content"` first Tab stop, single `<h1>` per route, and captioned `<table`> headers on `/evidence`.
+- **Keyboard & focus management:** `3 px` solid `:focus-visible` outlines, `44×44` px minimum primary control targets, scoped `#player-region` single-key shortcuts, modal focus trapping, and deterministic focus restoration (`FocusReturnTracker`) across Settings, Shortcuts, and Edit dialogs.
+- **Visual & motion adaptation:** Light/Dark/System high-contrast `oklch` tokens, Atkinson Hyperlegible & Lexend reading fonts, 4 caption/transcript size presets, `prefers-reduced-motion` + manual Reduce Motion override (`0.01ms`), `@media (forced-colors: active)` system-color mapping, `320 px` reflow, `200%` CSS zoom, and WCAG 1.4.12 text-spacing overrides in both English and Vietnamese.
+- **Automated test results:** `83` passing Vitest unit/component tests and `12` passing Chromium Playwright + `@axe-core/playwright` (`wcag2a`–`wcag22aa`) tests with `0` axe violations across dev and offline production servers.
 
-Automated verification includes Vitest, TypeScript, production builds, Chromium playback and offline reloads, network inspection, axe-core, keyboard and layout checks. See the [Phase 2 report](docs/phase2-verification-report.md) and [Phase 3 report](docs/phase3-verification-report.md) for the precise scope, results and remaining manual checks. Real screen-reader testing, real lecture-media validation, a student user study and real-device installation require separate verification. No WCAG conformance claim is made.
+### Checks NOT Performed
+- Real screen-reader testing with **NVDA**, **JAWS**, **VoiceOver** (macOS/iOS), or **TalkBack** (Android).
+- Real voice-control / dictation testing (Windows Voice Access, Dragon, macOS Voice Control).
+- Physical hardware display inspection under OS-level Windows Contrast Themes.
+- Fluent assistive-technology speaker review of Vietnamese (`vi`) UI phrasing.
+- User study with blind and low-vision students.
+
+See [docs/a11y-checklist.md](docs/a11y-checklist.md), [docs/test-log.md](docs/test-log.md), [docs/phase2-verification-report.md](docs/phase2-verification-report.md), and [docs/phase3-verification-report.md](docs/phase3-verification-report.md).
+
+---
+
+## Privacy & Security
+
+- **No accounts, no backend database, no analytics, and no telemetry.**
+- **Zero external runtime requests except Google Fonts** (`fonts.googleapis.com` and `fonts.gstatic.com`), verified in automated Chromium network-guard tests.
+- **Local-only fallback speech:** Web Speech synthesis filters strictly for `voice.localService === true` so locally edited descriptions never leave the browser.
+- **Device-local storage only:** Preferences (`lecturesight-settings-v1`), per-pack description edits (`lecturesight-edits:<id>`), and saved offline packs live strictly in the user's browser `localStorage` and `Cache Storage`, and can be reset or deleted at any time from the UI.
+
+See [SECURITY.md](SECURITY.md) for path-confinement details and vulnerability reporting.
+
+---
+
+## Limitations & Known Issues
+
+- **AI descriptions can misread math or charts:** Offline OCR/VLM outputs can contain errors even when marked `"high"` confidence; LectureSight does not replace human audio describers or institutional disability accommodations.
+- **Checked-in demo pack omits media files:** `demo-mock` intentionally omits `.mp4`, `.vtt`, and `.mp3` assets so mock metadata is never confused with real lecture media; missing-asset notices appear by design.
+- **Offline cache excludes full `.mp4` video:** Saved offline packs cache text, slides, description audio clips, and optional audio-only lecture files (`files.audio`), while full video remains online-only to respect browser storage quotas.
+- **OS local voice availability:** Browsers or minimal Linux systems without local OS speech voices degrade unrecorded descriptions automatically to `aria-live` text announcements.
+
+See [docs/limitations.md](docs/limitations.md) for the complete list.
+
+---
+
+## Hackathon Context & Demo Guide
+
+Built for **Ryze Hacks 2026** — **Accessible Education** track.
+
+<!-- TODO: Replace with public Devpost project URL once published -->
+
+### Quick Demo Guide (Mock vs. Real Data)
+1. **Library (`/`) & Mock Pack (`/watch/demo-mock`):** Ships in the repository with `"mock": true`, displaying the persistent **`MOCK DATA: not real pipeline output`** banner, three SVG slides on linear regression, six sample descriptions (with priority, placement, source, and **Uncertain** badges), local edit + JSON export, English/Vietnamese toggle, and the Settings dialog. Media absence notices are intentional.
+2. **Timed Audio Playback & Offline PWA Verification:** Run `bunx playwright test` and `bunx playwright test -c playwright.production.config.ts` inside `web/` (which generate isolated synthetic WAV/WebVTT/WebM test fixtures under gitignored `web/test-fixtures/`), or drop a real offline-pipeline pack into `web/public/packs/<id>/` and register it in `web/public/packs/index.json`.
+3. **Evaluation Page (`/evidence`):** Displays *"No evaluation data yet"* out of the box until a real `web/public/packs/evidence.json` file is placed in `web/public/packs/`.
+
+---
+
+## AI-Use Disclosure
+
+- **Development:** Built with assistance from AI coding tools (**Lovable**, **Google Antigravity**, and **OpenAI Codex**, as recorded in Git commit history and verification reports), with automated verification and human review by the project owner.
+- **Runtime vs. Offline Pipeline:** **Zero AI runs in the web application (`web/`).** AI models (ASR, OCR, VLM/LLM, TTS) are used strictly offline during pack generation.
+
+Read the full disclosure in [AI_USAGE.md](AI_USAGE.md).
+
+---
+
+## License & Credits
+
+- **Source code:** Licensed under the [Apache License 2.0](LICENSE) — see [NOTICE](NOTICE).
+- **Documentation & self-created demo fixtures:** Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by default (owner confirmation pending) — see [docs/LICENSES.md](docs/LICENSES.md).
+- **Attributions & dependency licenses:** See [CREDITS.md](CREDITS.md) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+---
+
+## Acknowledgements
+
+- [Braille Institute of America](https://www.brailleinstitute.org/freefont/) for the **Atkinson Hyperlegible** typeface.
+- Bonnie Shaver-Troup and Thomas Jockin for the **Lexend** typeface.
+- The open-source maintainers of **React**, **TanStack**, **Nitro**, **Vite**, **Tailwind CSS**, **Radix UI**, **shadcn/ui**, **Lucide**, **Vitest**, **Playwright**, and **Deque axe-core**.
+- The **Ryze Hacks 2026** organizers and Accessible Education track mentors.
