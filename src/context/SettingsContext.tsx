@@ -13,6 +13,10 @@ export interface SettingsContextValue {
   hydrated: boolean;
   updateSettings: (patch: Partial<GlobalSettings>) => boolean;
   resetSettings: () => boolean;
+  settingsOpen: boolean;
+  openSettings: (trigger?: HTMLElement | null) => void;
+  setSettingsOpen: (open: boolean) => void;
+  settingsOpenerRef: React.RefObject<HTMLElement | null>;
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -21,8 +25,18 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   // Always initialize to DEFAULT_GLOBAL_SETTINGS so SSR and initial client hydration match identically.
   const [settings, setSettings] = useState<GlobalSettings>(DEFAULT_GLOBAL_SETTINGS);
   const [hydrated, setHydrated] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsOpenerRef = useRef<HTMLElement | null>(null);
   const latestRef = useRef<GlobalSettings>(DEFAULT_GLOBAL_SETTINGS);
   latestRef.current = settings;
+
+  const openSettings = useCallback((trigger?: HTMLElement | null) => {
+    if (trigger) settingsOpenerRef.current = trigger;
+    else if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+      settingsOpenerRef.current = document.activeElement;
+    }
+    setSettingsOpen(true);
+  }, []);
 
   // Hydrate persisted (or migrated) settings on client mount and subscribe to OS media-query changes.
   useEffect(() => {
@@ -61,8 +75,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<SettingsContextValue>(
-    () => ({ settings, hydrated, updateSettings, resetSettings }),
-    [settings, hydrated, updateSettings, resetSettings],
+    () => ({
+      settings,
+      hydrated,
+      updateSettings,
+      resetSettings,
+      settingsOpen,
+      openSettings,
+      setSettingsOpen,
+      settingsOpenerRef,
+    }),
+    [settings, hydrated, updateSettings, resetSettings, settingsOpen, openSettings],
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
@@ -76,8 +99,18 @@ export function useSettings(): SettingsContextValue {
   const ctx = useContext(SettingsContext);
   const [fallback, setFallback] = useState<GlobalSettings>(DEFAULT_GLOBAL_SETTINGS);
   const [hydrated, setHydrated] = useState(false);
+  const [fallbackOpen, setFallbackOpen] = useState(false);
+  const fallbackOpenerRef = useRef<HTMLElement | null>(null);
   const fallbackRef = useRef<GlobalSettings>(DEFAULT_GLOBAL_SETTINGS);
   fallbackRef.current = fallback;
+
+  const fallbackOpenSettings = useCallback((trigger?: HTMLElement | null) => {
+    if (trigger) fallbackOpenerRef.current = trigger;
+    else if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+      fallbackOpenerRef.current = document.activeElement;
+    }
+    setFallbackOpen(true);
+  }, []);
 
   useEffect(() => {
     if (ctx !== null) return;
@@ -110,5 +143,9 @@ export function useSettings(): SettingsContextValue {
     hydrated,
     updateSettings: fallbackUpdate,
     resetSettings: fallbackReset,
+    settingsOpen: fallbackOpen,
+    openSettings: fallbackOpenSettings,
+    setSettingsOpen: setFallbackOpen,
+    settingsOpenerRef: fallbackOpenerRef,
   };
 }

@@ -50,7 +50,7 @@ export function Player({
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const [rate, setRate] = useState(1);
-  const { settings: globalSettings, updateSettings: patchGlobalSettings } = useSettings();
+  const { settings: globalSettings, updateSettings: patchGlobalSettings, openSettings } = useSettings();
   const { t } = useI18n();
 
   const settings: DescriptionSettings = useMemo(
@@ -426,11 +426,13 @@ export function Player({
                 <button type="button" className={btn} onClick={openHelp}>
                   {t("player.shortcuts")}
                 </button>
-                {onOpenSettings && (
-                  <button type="button" className={btn} onClick={onOpenSettings}>
-                    {t("player.settings")}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className={btn}
+                  onClick={(e) => (onOpenSettings ? onOpenSettings() : openSettings(e.currentTarget))}
+                >
+                  {t("player.settings")}
+                </button>
               </div>
               <div className="flex flex-wrap items-end gap-4">
                 <label className="block max-w-full">

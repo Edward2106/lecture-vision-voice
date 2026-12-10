@@ -9,7 +9,7 @@ const btn =
   "inline-flex min-h-11 items-center justify-center rounded-md border-2 border-border bg-background px-3 text-base font-medium text-foreground hover:bg-accent";
 
 export function Preferences({ onOpenSettings }: { onOpenSettings?: () => void } = {}) {
-  const { settings, updateSettings } = useSettings();
+  const { settings, updateSettings, openSettings } = useSettings();
   const { t } = useI18n();
 
   const cycleTheme = () => {
@@ -61,11 +61,13 @@ export function Preferences({ onOpenSettings }: { onOpenSettings?: () => void } 
           {t("prefs.langVi")}
         </option>
       </select>
-      {onOpenSettings && (
-        <button type="button" className={btn} onClick={onOpenSettings}>
-          {t("prefs.openSettings")}
-        </button>
-      )}
+      <button
+        type="button"
+        className={btn}
+        onClick={(e) => (onOpenSettings ? onOpenSettings() : openSettings(e.currentTarget))}
+      >
+        {t("prefs.openSettings")}
+      </button>
     </div>
   );
 }

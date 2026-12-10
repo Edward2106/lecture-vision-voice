@@ -12,8 +12,9 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { SettingsProvider } from "../context/SettingsContext";
+import { SettingsProvider, useSettings } from "../context/SettingsContext";
 import { Preferences, preferencesBootScript } from "../components/Preferences";
+import { SettingsDialog } from "../components/SettingsDialog";
 import { useI18n, type TranslationKey } from "../i18n";
 
 function NotFoundBody() {
@@ -144,6 +145,7 @@ const navItems: ReadonlyArray<{ to: "/" | "/evidence" | "/about"; labelKey: Tran
 
 function AppShell() {
   const { t } = useI18n();
+  const { settingsOpen, setSettingsOpen, settingsOpenerRef } = useSettings();
   return (
     <>
       <a
@@ -185,6 +187,7 @@ function AppShell() {
           </div>
         </footer>
       </div>
+      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} openerRef={settingsOpenerRef} />
     </>
   );
 }

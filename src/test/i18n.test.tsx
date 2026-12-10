@@ -122,6 +122,7 @@ describe("Internationalization (Subphase 3.2)", () => {
     const uiFiles = [
       "src/components/Notices.tsx",
       "src/components/Preferences.tsx",
+      "src/components/SettingsDialog.tsx",
       "src/components/Player.tsx",
       "src/routes/index.tsx",
       "src/routes/about.tsx",
