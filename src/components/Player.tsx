@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ErrorNotice, StatusNotice } from "@/components/Notices";
+import { useSettings } from "@/context/SettingsContext";
 import { useAnnouncer } from "@/hooks/useAnnouncer";
 import { useDescriptionEngine } from "@/hooks/useDescriptionEngine";
 import { assetExists, formatTime, packUrl } from "@/lib/packs";
 import { DESCRIPTION_MODES, MODE_LABELS, effectiveVolume, type DescriptionMode } from "@/lib/scheduler";
 import {
-  DEFAULT_SETTINGS, MAX_EDIT_LENGTH, buildExport, effectiveDescriptions, loadEdits, loadSettings, saveEdits, saveSettings,
+  MAX_EDIT_LENGTH, buildExport, effectiveDescriptions, loadEdits, saveEdits,
   type DescriptionSettings, type EffectiveDescription,
 } from "@/lib/storage";
 import { activeCueIndex, parseVtt, type Cue } from "@/lib/vtt";
@@ -16,7 +17,6 @@ import type { PackManifest } from "@/types/pack";
 type Check = "checking" | "present" | "missing";
 const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
 const btn = "min-h-11 min-w-11 rounded-md border-2 border-border bg-background px-3 py-2 font-bold disabled:opacity-60";
-const LARGE_KEY = "lecturesight-transcript-large";
 
 const spokenTime = (s: number) => {
   const t = Math.max(0, Math.round(s));
@@ -38,11 +38,15 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const [rate, setRate] = useState(1);
-  const [settings, setSettings] = useState<DescriptionSettings>(DEFAULT_SETTINGS);
+  const { settings: globalSettings, updateSettings: patchGlobalSettings } = useSettings();
+  const settings: DescriptionSettings = useMemo(
+    () => ({ mode: globalSettings.descriptionMode, level: globalSettings.detailLevel }),
+    [globalSettings.descriptionMode, globalSettings.detailLevel],
+  );
+  const large = globalSettings.captionSize === "large" || globalSettings.captionSize === "xlarge";
   const lastMode = useRef<DescriptionMode>("audio");
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [status, setStatus] = useState("");
-  const [large, setLarge] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [editing, setEditing] = useState<EffectiveDescription | null>(null);
   const [draft, setDraft] = useState("");
@@ -58,11 +62,13 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
   };
 
   useEffect(() => {
-    const s = loadSettings();
-    setSettings(s);
-    if (s.mode !== "off") lastMode.current = s.mode;
+    if (globalSettings.descriptionMode !== "off") {
+      lastMode.current = globalSettings.descriptionMode;
+    }
+  }, [globalSettings.descriptionMode]);
+
+  useEffect(() => {
     setEdits(loadEdits(id));
-    try { setLarge(localStorage.getItem(LARGE_KEY) === "1"); } catch { /* storage unavailable */ }
   }, [id]);
 
   useEffect(() => {
@@ -97,7 +103,8 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
   const videoOk = videoCheck === "present" && !videoError;
 
   const engine = useDescriptionEngine({
-    videoRef, enabled: videoOk, packId: id, volume, descriptions, mode: settings.mode, level: settings.level, lang: lecture.lang,
+    videoRef, enabled: videoOk, packId: id, volume, speechRate: globalSettings.speechRate,
+    descriptions, mode: settings.mode, level: settings.level, lang: lecture.lang,
     resolveAudioUrl: (f) => packUrl(id, f), announce: announcer.say, cancelAnnouncements: announcer.cancel,
     onStatus: setStatus, onError: setStatus,
   });
@@ -116,8 +123,7 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
 
   const updateSettings = (s: DescriptionSettings) => {
     if (s.mode !== "off") lastMode.current = s.mode;
-    setSettings(s);
-    saveSettings(s);
+    patchGlobalSettings({ descriptionMode: s.mode, detailLevel: s.level });
   };
   const toggleDescriptions = () => {
     const mode = settings.mode === "off" ? lastMode.current : "off";
@@ -221,8 +227,7 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
     setStatus("Descriptions file downloaded.");
   };
   const setLargeText = (v: boolean) => {
-    setLarge(v);
-    try { localStorage.setItem(LARGE_KEY, v ? "1" : "0"); } catch { /* ignore */ }
+    patchGlobalSettings({ captionSize: v ? "large" : "medium" });
   };
 
   const cueIdx = cues ? activeCueIndex(cues, time) : -1;
@@ -256,7 +261,7 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
               </video>
             )}
             {engine.active && settings.mode !== "text" && (
-              <p className="mt-2 rounded-md border-2 border-border p-2">
+              <p className="caption-sized mt-2 rounded-md border-2 border-border p-2">
                 <span className="font-bold">Describing:</span>{" "}
                 {engine.active.confidence_label === "uncertain" && (
                   <span className="mr-1.5 inline-block rounded border border-border px-1.5 py-0.5 text-xs font-bold">
@@ -326,7 +331,7 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
           </div>
           <p role="status" className="mt-2 min-h-6">{status}</p>
           <div aria-live="polite" aria-atomic="true" className="sr-only">{announcer.message}</div>
-          {settings.mode === "text" && announcer.message && <p aria-hidden="true" className="mt-2 rounded-md border-2 border-border p-2">{announcer.message}</p>}
+          {settings.mode === "text" && announcer.message && <p aria-hidden="true" className="caption-sized mt-2 rounded-md border-2 border-border p-2">{announcer.message}</p>}
         </section>
 
         <section aria-labelledby="panels-heading" className="min-w-0">
@@ -346,7 +351,7 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
               {cues === null ? <StatusNotice>Loading captions…</StatusNotice> : captionsError ? (
                 <ErrorNotice title="Transcript not available"><p>{captionsError}</p></ErrorNotice>
               ) : cues.length === 0 ? <p>The captions file has no cues.</p> : (
-                <ol className={`max-h-[32rem] space-y-1 overflow-y-auto ${large ? "transcript-large" : ""}`}>
+                <ol className={`caption-sized max-h-[32rem] space-y-1 overflow-y-auto ${large ? "transcript-large" : ""}`}>
                   {cues.map((c, i) => (
                     <li key={`${c.start}-${i}`}>
                       <button type="button" className="cue min-h-11 w-full rounded-md p-2 text-left" aria-current={i === cueIdx ? "true" : undefined}

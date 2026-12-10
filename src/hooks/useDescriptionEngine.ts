@@ -15,6 +15,7 @@ import {
   type DescriptionLevel,
   type DescriptionMode,
 } from "@/lib/scheduler";
+import { validateSpeechRate } from "@/lib/settings";
 import type { EffectiveDescription } from "@/lib/storage";
 
 /**
@@ -91,7 +92,7 @@ function loadVoices(synth: SpeechSynthesis, signal: AbortSignal): Promise<Speech
   });
 }
 
-async function speak(text: string, lang: string, signal: AbortSignal): Promise<StepResult> {
+async function speak(text: string, lang: string, rate: number, signal: AbortSignal): Promise<StepResult> {
   if (signal.aborted) return "aborted";
   if (typeof window === "undefined" || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
     return "unavailable";
@@ -107,6 +108,7 @@ async function speak(text: string, lang: string, signal: AbortSignal): Promise<S
     const u = new SpeechSynthesisUtterance(text);
     u.voice = voice;
     u.lang = voice.lang;
+    u.rate = validateSpeechRate(rate);
     let settled = false;
     const maxSpeechMs = Math.max(8000, text.length * 150 + 4000);
     const finish = (r: StepResult) => {
@@ -177,13 +179,15 @@ function playAudio(url: string, signal: AbortSignal): Promise<StepResult> {
 }
 
 export interface EngineOptions {
-  videoRef: RefObject<HTMLVideoElement | null>;
-  /** False when no playable video: the engine then stays idle. */
+  videoRef: RefObject<HTMLMediaElement | null>;
+  /** False when no playable media: the engine then stays idle. */
   enabled: boolean;
   /** Optional pack identifier so switching packs resets cursor and cancels work even if mode/level stay the same. */
   packId?: string;
   /** User's chosen volume (0..1). When provided, the engine synchronously applies ducking and restores on cancel/unmount. */
   volume?: number;
+  /** Speech rate (0.5..2.0) applied to local speechSynthesis fallback utterances. */
+  speechRate?: number;
   descriptions: readonly EffectiveDescription[];
   mode: DescriptionMode;
   level: DescriptionLevel;
@@ -283,7 +287,8 @@ export function useDescriptionEngine(o: EngineOptions) {
 
   const run = useCallback(async (d: EffectiveDescription, signal: AbortSignal, gen: number) => {
     const isStale = () => signal.aborted || gen !== generation.current;
-    const { mode, lang, resolveAudioUrl, announce, onStatus, onError } = opts.current;
+    const { mode, lang, speechRate, resolveAudioUrl, announce, onStatus, onError } = opts.current;
+    const rate = validateSpeechRate(speechRate ?? 1);
     const video = opts.current.videoRef.current;
     const plan = planDescription(d, mode, { edited: d.edited });
     if (!plan || !video || isStale()) return;
@@ -318,7 +323,7 @@ export function useDescriptionEngine(o: EngineOptions) {
       return waitAbortable(holdMs, signal);
     };
     const speakOrShow = async (ttsText: string): Promise<StepResult> => {
-      const r = await speak(ttsText, lang, signal);
+      const r = await speak(ttsText, lang, rate, signal);
       if (r === "unavailable" || r === "failed") {
         return announceAndHold("No on-device voice is available, so the description is shown as text.");
       }
@@ -328,7 +333,7 @@ export function useDescriptionEngine(o: EngineOptions) {
     try {
       let prefixSpoken = false;
       if (plan.speechPrefix !== null) {
-        const r = await speak(plan.speechPrefix, lang, signal);
+        const r = await speak(plan.speechPrefix, lang, rate, signal);
         if (isStale() || r === "aborted") return;
         prefixSpoken = r === "done";
       }

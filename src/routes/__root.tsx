@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { SettingsProvider } from "../context/SettingsContext";
 import { Preferences, preferencesBootScript } from "../components/Preferences";
 
 function NotFoundComponent() {
@@ -135,45 +136,47 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <a
-        href="#main"
-        className="sr-only z-50 rounded-md bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:absolute focus:left-4 focus:top-4"
-      >
-        Skip to main content
-      </a>
-      <div className="flex min-h-screen flex-col">
-        <header className="border-b-2 border-border">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-4">
-            <Link to="/" className="text-2xl font-bold text-foreground">
-              LectureSight
-            </Link>
-            <nav aria-label="Main">
-              <ul className="flex flex-wrap gap-1">
-                {navItems.map((item) => (
-                  <li key={item.to}>
-                    <Link
-                      to={item.to}
-                      activeOptions={{ exact: true }}
-                      className="inline-flex min-h-11 items-center rounded-md px-3 text-foreground underline-offset-4 hover:underline aria-[current=page]:font-bold aria-[current=page]:underline"
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-            <Preferences />
-          </div>
-        </header>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-5 py-10">
-          <Outlet />
-        </main>
-        <footer className="border-t-2 border-border">
-          <div className="mx-auto max-w-5xl px-5 py-6 text-muted-foreground">
-            LectureSight plays pre-made descriptions. It does not replace professional audio describers.
-          </div>
-        </footer>
-      </div>
+      <SettingsProvider>
+        <a
+          href="#main"
+          className="sr-only z-50 rounded-md bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:absolute focus:left-4 focus:top-4"
+        >
+          Skip to main content
+        </a>
+        <div className="flex min-h-screen flex-col">
+          <header className="border-b-2 border-border">
+            <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-4">
+              <Link to="/" className="text-2xl font-bold text-foreground">
+                LectureSight
+              </Link>
+              <nav aria-label="Main">
+                <ul className="flex flex-wrap gap-1">
+                  {navItems.map((item) => (
+                    <li key={item.to}>
+                      <Link
+                        to={item.to}
+                        activeOptions={{ exact: true }}
+                        className="inline-flex min-h-11 items-center rounded-md px-3 text-foreground underline-offset-4 hover:underline aria-[current=page]:font-bold aria-[current=page]:underline"
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+              <Preferences />
+            </div>
+          </header>
+          <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-5 py-10">
+            <Outlet />
+          </main>
+          <footer className="border-t-2 border-border">
+            <div className="mx-auto max-w-5xl px-5 py-6 text-muted-foreground">
+              LectureSight plays pre-made descriptions. It does not replace professional audio describers.
+            </div>
+          </footer>
+        </div>
+      </SettingsProvider>
     </QueryClientProvider>
   );
 }
