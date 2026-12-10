@@ -29,6 +29,11 @@ if (typeof window !== "undefined" && (!window.localStorage || typeof window.loca
   Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: storage });
 }
 
+// Silence jsdom's unimplemented canvas stderr noise during axe-core icon-ligature checks.
+if (typeof HTMLCanvasElement !== "undefined") {
+  HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+}
+
 Object.defineProperty(window, "scrollTo", {
   writable: true,
   value: () => {},

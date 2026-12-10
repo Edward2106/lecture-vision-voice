@@ -93,7 +93,7 @@ function LectureCard({ id }: { id: string }) {
         to="/watch/$id"
         params={{ id }}
         className="mt-5 inline-flex min-h-11 items-center rounded-md bg-primary px-5 font-bold text-primary-foreground hover:bg-primary/90"
-        aria-label={`Open ${lecture.title}`}
+        aria-label={`Open lecture: ${lecture.title}`}
       >
         Open lecture
       </Link>

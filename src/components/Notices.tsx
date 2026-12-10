@@ -10,7 +10,7 @@ export function MockBanner() {
 
 export function ErrorNotice({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div role="alert" className="notice rounded-md border-2 border-destructive bg-card p-4 text-card-foreground">
+    <div role="alert" className="notice break-words rounded-md border-2 border-destructive bg-card p-4 text-card-foreground">
       <p className="font-bold text-destructive">{title}</p>
       <div className="mt-1">{children}</div>
     </div>

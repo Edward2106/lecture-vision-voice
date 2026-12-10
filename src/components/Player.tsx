@@ -46,7 +46,16 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
   const [helpOpen, setHelpOpen] = useState(false);
   const [editing, setEditing] = useState<EffectiveDescription | null>(null);
   const [draft, setDraft] = useState("");
+  const helpOpenerRef = useRef<HTMLElement | null>(null);
+  const editOpenerRef = useRef<HTMLElement | null>(null);
   const announcer = useAnnouncer();
+
+  const openHelp = () => {
+    if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+      helpOpenerRef.current = document.activeElement;
+    }
+    setHelpOpen(true);
+  };
 
   useEffect(() => {
     const s = loadSettings();
@@ -171,7 +180,7 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
     const media = videoOk;
     const actions: Record<string, () => void> = {
       " ": togglePlay, k: togglePlay, j: () => seekBy(-10), l: () => seekBy(10),
-      m: toggleMute, c: toggleCaptions, d: toggleDescriptions, "?": () => setHelpOpen(true),
+      m: toggleMute, c: toggleCaptions, d: toggleDescriptions, "?": openHelp,
     };
     const key = k === "?" ? "?" : k.toLowerCase();
     const a = actions[key];
@@ -181,7 +190,13 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
     a();
   };
 
-  const openEdit = (d: EffectiveDescription) => { setEditing(d); setDraft(d.text); };
+  const openEdit = (d: EffectiveDescription) => {
+    if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+      editOpenerRef.current = document.activeElement;
+    }
+    setEditing(d);
+    setDraft(d.text);
+  };
   const saveEdit = () => {
     if (!editing) return;
     const text = draft.trim();
@@ -216,10 +231,10 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
   return (
     <>
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section aria-labelledby="player-heading">
+        <section aria-labelledby="player-heading" className="min-w-0">
           <h2 id="player-heading" className="sr-only">Video player</h2>
           <div id="player-region" role="group" aria-label="Lecture player. Press question mark for shortcuts." tabIndex={0}
-            onKeyDown={onKeyDown} className="rounded-md border-2 border-border bg-background p-3">
+            onKeyDown={onKeyDown} className="min-w-0 rounded-md border-2 border-border bg-background p-3">
             {videoCheck === "checking" && <StatusNotice>Checking video file…</StatusNotice>}
             {(videoCheck === "missing" || videoError) && (
               <ErrorNotice title="Video not available">
@@ -268,17 +283,17 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
                 <button type="button" className={btn} onClick={toggleMute} disabled={!videoOk} aria-pressed={muted}>Mute</button>
                 <button type="button" className={btn} onClick={toggleCaptions} disabled={!videoOk || !!captionsError} aria-pressed={captionsOn}>Captions</button>
                 <button type="button" className={btn} onClick={fullscreen} disabled={!videoOk}>Fullscreen</button>
-                <button type="button" className={btn} onClick={() => setHelpOpen(true)}>Shortcuts</button>
+                <button type="button" className={btn} onClick={openHelp}>Shortcuts</button>
               </div>
               <div className="flex flex-wrap items-end gap-4">
-                <label className="block">
+                <label className="block max-w-full">
                   <span className="font-bold">Volume</span>
-                  <input type="range" className="mt-1 block min-h-11 w-40" min={0} max={1} step={0.05} value={volume} disabled={!videoOk}
+                  <input type="range" className="mt-1 block min-h-11 w-40 max-w-full" min={0} max={1} step={0.05} value={volume} disabled={!videoOk}
                     onChange={(e) => setVolume(Number(e.target.value))} aria-valuetext={`${Math.round(volume * 100)} percent`} />
                 </label>
-                <label className="block">
+                <label className="block max-w-full">
                   <span className="font-bold">Speed</span>
-                  <select className={`${btn} mt-1 block`} value={rate} disabled={!videoOk}
+                  <select className={`${btn} mt-1 block max-w-full`} value={rate} disabled={!videoOk}
                     onChange={(e) => { const v = videoRef.current; if (v) v.playbackRate = Number(e.target.value); }}>
                     {SPEEDS.map((s) => <option key={s} value={s}>{s}×</option>)}
                   </select>
@@ -286,21 +301,21 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
               </div>
             </div>
 
-            <fieldset className="mt-4 rounded-md border-2 border-border p-3">
+            <fieldset className="mt-4 min-w-0 rounded-md border-2 border-border p-3">
               <legend className="px-1 font-bold">Audio descriptions</legend>
               <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Description mode">
                 {DESCRIPTION_MODES.map((m) => (
-                  <label key={m} className={`${btn} inline-flex cursor-pointer items-center gap-2`}>
-                    <input type="radio" name="desc-mode" checked={settings.mode === m} onChange={() => updateSettings({ ...settings, mode: m })} className="size-5" />
+                  <label key={m} className={`${btn} inline-flex max-w-full cursor-pointer items-center gap-2`}>
+                    <input type="radio" name="desc-mode" checked={settings.mode === m} onChange={() => updateSettings({ ...settings, mode: m })} className="size-5 shrink-0" />
                     {MODE_LABELS[m]}
                   </label>
                 ))}
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <button type="button" className={btn} onClick={toggleDescriptions} aria-pressed={settings.mode !== "off"}>Descriptions on/off (D)</button>
-                <label className="inline-flex items-center gap-2">
+                <button type="button" className={`${btn} max-w-full`} onClick={toggleDescriptions} aria-pressed={settings.mode !== "off"}>Descriptions on/off (D)</button>
+                <label className="inline-flex max-w-full flex-wrap items-center gap-2">
                   <span className="font-bold">Detail</span>
-                  <select className={btn} value={settings.level} onChange={(e) => updateSettings({ ...settings, level: e.target.value === "essential" ? "essential" : "all" })}>
+                  <select className={`${btn} max-w-full`} value={settings.level} onChange={(e) => updateSettings({ ...settings, level: e.target.value === "essential" ? "essential" : "all" })}>
                     <option value="all">All descriptions</option>
                     <option value="essential">Essential only</option>
                   </select>
@@ -314,10 +329,10 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
           {settings.mode === "text" && announcer.message && <p aria-hidden="true" className="mt-2 rounded-md border-2 border-border p-2">{announcer.message}</p>}
         </section>
 
-        <section aria-labelledby="panels-heading">
+        <section aria-labelledby="panels-heading" className="min-w-0">
           <h2 id="panels-heading" className="sr-only">Lecture panels</h2>
           <Tabs defaultValue="transcript">
-            <TabsList className="h-auto flex-wrap">
+            <TabsList className="h-auto max-w-full flex-wrap">
               <TabsTrigger value="transcript" className="min-h-11">Transcript</TabsTrigger>
               <TabsTrigger value="log" className="min-h-11">Description log</TabsTrigger>
               <TabsTrigger value="slides" className="min-h-11">Slides</TabsTrigger>
@@ -381,7 +396,7 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
                     <li key={`${s.t}-${i}`} className="rounded-md border-2 border-border p-3">
                       <img src={packUrl(id, s.thumb)} alt="" className="w-full rounded-sm border border-border" loading="lazy" />
                       <p className="mt-2"><span className="font-bold">Slide {i + 1}, at {formatTime(s.t)}. Text on slide:</span> {s.ocr_text}</p>
-                      <button type="button" className={`${btn} mt-2`} disabled={!videoOk} onClick={() => seek(s.t)} aria-label={`Go to slide ${i + 1} at ${formatTime(s.t)}`}>Go to {formatTime(s.t)}</button>
+                      <button type="button" className={`${btn} mt-2`} disabled={!videoOk} onClick={() => seek(s.t)} aria-label={`Go to ${formatTime(s.t)}, slide ${i + 1}`}>Go to {formatTime(s.t)}</button>
                     </li>
                   ))}
                 </ol>
@@ -392,7 +407,14 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
       </div>
 
       <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
-        <DialogContent>
+        <DialogContent
+          onCloseAutoFocus={(e) => {
+            if (helpOpenerRef.current && document.contains(helpOpenerRef.current)) {
+              e.preventDefault();
+              helpOpenerRef.current.focus();
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle>Keyboard shortcuts</DialogTitle>
             <DialogDescription>These work while focus is inside the player area, except in text fields and sliders.</DialogDescription>
@@ -409,7 +431,14 @@ export function Player({ id, manifest }: { id: string; manifest: PackManifest })
       </Dialog>
 
       <Dialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent>
+        <DialogContent
+          onCloseAutoFocus={(e) => {
+            if (editOpenerRef.current && document.contains(editOpenerRef.current)) {
+              e.preventDefault();
+              editOpenerRef.current.focus();
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle>Edit description{editing ? ` at ${formatTime(editing.t)}` : ""}</DialogTitle>
             <DialogDescription>Saved only in this browser. An edited description is spoken with the on-device voice because its recorded audio no longer matches.</DialogDescription>

@@ -260,7 +260,7 @@ describe("Player component (src/components/Player.tsx)", () => {
     fireEvent.click(slidesTab);
     const slidesPanel = await screen.findByRole("tabpanel", { name: "Slides" });
     expect(within(slidesPanel).getByText(/Intro — Overview/)).toBeInTheDocument();
-    fireEvent.click(within(slidesPanel).getByRole("button", { name: /Go to slide 1 at 0:08/i }));
+    fireEvent.click(within(slidesPanel).getByRole("button", { name: /Go to 0:08, slide 1/i }));
     expect(video.currentTime).toBe(8);
 
     // Pause works too.
