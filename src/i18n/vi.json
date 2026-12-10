@@ -12,12 +12,10 @@
   "app.errorTitle": "Không thể tải trang này",
   "app.errorBody": "Đã xảy ra sự cố khi hiển thị trang. Bạn có thể tải lại hoặc quay về trang chủ.",
   "app.tryAgain": "Thử lại",
-
   "nav.mainAria": "Điều hướng chính",
   "nav.library": "Thư viện",
   "nav.evidence": "Bằng chứng đánh giá",
   "nav.about": "Giới thiệu",
-
   "prefs.groupAria": "Tùy chọn hiển thị",
   "prefs.themeButton": "Giao diện: {theme}",
   "prefs.themeButtonAria": "Giao diện: {theme}. Đổi giao diện màu",
@@ -29,7 +27,6 @@
   "prefs.langEn": "English",
   "prefs.langVi": "Tiếng Việt",
   "prefs.openSettings": "Cài đặt",
-
   "library.metaTitle": "Thư viện bài giảng — LectureSight",
   "library.metaDescription": "Chọn bài giảng để phát kèm mô tả âm thanh cho hình ảnh, công thức và biểu đồ trên màn hình.",
   "library.heading": "Thư viện bài giảng",
@@ -48,7 +45,6 @@
   "library.license": "Giấy phép",
   "library.openLecture": "Mở bài giảng",
   "library.openLectureAria": "Mở bài giảng: {title}",
-
   "about.metaTitle": "Giới thiệu — LectureSight",
   "about.metaDescription": "Cách LectureSight hoạt động, các giới hạn, minh bạch việc dùng AI và ghi công.",
   "about.heading": "Giới thiệu về LectureSight",
@@ -67,7 +63,6 @@
   "about.credit2": "Phông chữ Lexend của Bonnie Shaver-Troup và Thomas Jockin.",
   "about.credit3": "Các thành phần giao diện được xây dựng trên Radix UI và shadcn/ui.",
   "about.credit4": "Thông tin bản quyền nội dung bài giảng được ghi kèm theo giấy phép của từng bài.",
-
   "watch.metaTitle": "Xem bài giảng — LectureSight",
   "watch.metaDescription": "Trình phát bài giảng có mô tả âm thanh trợ năng.",
   "watch.loadingHeading": "Bài giảng",
@@ -75,7 +70,6 @@
   "watch.unavailableHeading": "Không có bài giảng",
   "watch.packErrorTitle": "Không thể đọc gói bài giảng này",
   "watch.skippedEntries": "{count, plural, other {Đã bỏ qua # mục dữ liệu không hợp lệ trong gói bài giảng.}}",
-
   "player.heading": "Trình phát bài giảng",
   "player.regionAria": "Trình phát bài giảng. Nhấn dấu chấm hỏi để xem phím tắt.",
   "player.checkingVideo": "Đang kiểm tra tệp video…",
@@ -139,7 +133,6 @@
   "player.editAria": "Chỉnh sửa mô tả tại {time}",
   "player.noSlides": "Gói bài giảng này không có trang chiếu.",
   "player.slideHeading": "Trang chiếu {index}, tại {time}. Văn bản trên trang chiếu:",
-
   "player.status.descriptionsMode": "Chế độ mô tả: {mode}.",
   "player.status.playFailed": "Không thể bắt đầu phát phương tiện.",
   "player.status.muted": "Đã tắt tiếng.",
@@ -155,7 +148,6 @@
   "player.status.autoplayBlocked": "Trình duyệt chặn tự động phát âm thanh mô tả; đang hiển thị dưới dạng văn bản.",
   "player.status.audioFallbackTts": "Không phát được âm thanh mô tả tại giây thứ {seconds}; đang chuyển sang giọng đọc trên thiết bị.",
   "player.status.resumeFailed": "Không thể tự động phát tiếp. Hãy nhấn Phát để tiếp tục.",
-
   "player.shortcutsTitle": "Phím tắt bàn phím",
   "player.shortcutsDesc": "Hoạt động khi tiêu điểm nằm trong vùng trình phát, trừ khi đang ở ô nhập chữ hoặc thanh trượt.",
   "player.shortcut.spaceK": "Phím cách hoặc K",
@@ -170,7 +162,6 @@
   "player.shortcut.dDesc": "Bật hoặc tắt mô tả",
   "player.shortcut.help": "?",
   "player.shortcut.helpDesc": "Mở bảng trợ giúp này",
-
   "player.editTitle": "Chỉnh sửa mô tả",
   "player.editTitleAt": "Chỉnh sửa mô tả tại {time}",
   "player.editDesc": "Chỉ lưu trong trình duyệt này. Mô tả đã sửa sẽ được đọc bằng giọng đọc trên thiết bị vì tệp âm thanh thu sẵn không còn khớp.",
@@ -179,7 +170,6 @@
   "player.editRestore": "Khôi phục bản gốc",
   "player.editCancel": "Hủy",
   "player.editSave": "Lưu",
-
   "lowBw.badge": "Chế độ tiết kiệm băng thông (chỉ âm thanh)",
   "lowBw.savingsEstimate": "Ước tính dữ liệu tiết kiệm: khoảng  {saved} ({percent}, {audioSize} / {videoSize}).",
   "lowBw.missingAudioTitle": "Không có tệp chỉ âm thanh",
@@ -190,7 +180,6 @@
   "lowBw.currentSlideLabel": "Trang chiếu hiện tại ({index} / {total}, từ {time}):",
   "lowBw.announceSlidesCheckbox": "Thông báo nhẹ khi chuyển trang chiếu",
   "lowBw.slideAnnouncement": "Trang chiếu {index}: {text}",
-
   "settings.title": "Cài đặt",
   "settings.description": "Thay đổi có hiệu lực ngay lập tức và được lưu trên thiết bị này.",
   "settings.descriptionMode": "Chế độ mô tả",
@@ -219,7 +208,6 @@
   "settings.statusUpdated": "Đã cập nhật cài đặt.",
   "settings.statusReset": "Đã khôi phục toàn bộ cài đặt về mặc định.",
   "settings.done": "Xong",
-
   "evidence.metaTitle": "Bằng chứng đánh giá — LectureSight",
   "evidence.metaDescription": "Kết quả đánh giá ngoại tuyến và phương pháp đánh giá cho mô tả của LectureSight.",
   "evidence.heading": "Bằng chứng đánh giá",
@@ -256,11 +244,10 @@
   "evidence.qaJudge": "Thiết lập chấm điểm: {judge}",
   "evidence.notesHeading": "Ghi chú đánh giá",
   "evidence.methodHeading": "Phương pháp và giới hạn",
-  "evidence.method1": "Các chỉ số này đến từ quy trình đánh giá ngoại tuyến trên một tập bài giảng nhỏ được gán nhãn chuẩn.",
+  "evidence.method1": "Các chỉ số được cung cấp từ một lần đánh giá ngoại tuyến độc lập. Đánh giá phát hiện cần có chú thích chuẩn.",
   "evidence.method2": "Điểm hỏi đáp đại diện tự động (ví dụ chấm bằng mô hình ngôn ngữ) không đồng nghĩa với kết quả học tập thực tế của người học khiếm thị hoặc thị lực kém.",
   "evidence.method3": "Các con số này không phải là nghiên cứu người dùng thực tế với sinh viên khiếm thị hoặc thị lực kém.",
   "evidence.method4": "Hiệu năng thử nghiệm của quy trình tách biệt hoàn toàn với việc tuân thủ trợ năng giao diện; trang này không đưa ra bất kỳ tuyên bố đạt chuẩn WCAG nào.",
-
   "pwa.updateAvailable": "Đã có phiên bản mới của LectureSight.",
   "pwa.reloadNow": "Tải lại để cập nhật",
   "pwa.dismissUpdate": "Để sau",
@@ -277,5 +264,6 @@
   "pwa.saveVideoBtn": "Lưu video để xem ngoại tuyến",
   "pwa.removeOfflineBtn": "Xóa bản lưu ngoại tuyến",
   "pwa.removedStatus": "Đã xóa bản lưu ngoại tuyến khỏi trình duyệt này.",
-  "pwa.videoOfflineNote": "Video không bao giờ tự động tải ngầm; hãy dùng nút “Lưu video để xem ngoại tuyến” khi có video và không bật chế độ tiết kiệm băng thông."
+  "pwa.videoOfflineNote": "Video không bao giờ tự động tải ngầm; hãy dùng nút “Lưu video để xem ngoại tuyến” khi có video và không bật chế độ tiết kiệm băng thông.",
+  "evidence.unavailable": "Chưa có"
 }

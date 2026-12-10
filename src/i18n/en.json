@@ -12,12 +12,10 @@
   "app.errorTitle": "This page didn't load",
   "app.errorBody": "Something went wrong on our end. You can try refreshing or head back home.",
   "app.tryAgain": "Try again",
-
   "nav.mainAria": "Main",
   "nav.library": "Library",
   "nav.evidence": "Evidence",
   "nav.about": "About",
-
   "prefs.groupAria": "Display preferences",
   "prefs.themeButton": "Theme: {theme}",
   "prefs.themeButtonAria": "Theme: {theme}. Change theme",
@@ -29,7 +27,6 @@
   "prefs.langEn": "English",
   "prefs.langVi": "Tiếng Việt",
   "prefs.openSettings": "Settings",
-
   "library.metaTitle": "Lecture library — LectureSight",
   "library.metaDescription": "Choose a lecture to play with audio descriptions of on-screen visuals.",
   "library.heading": "Lecture library",
@@ -48,7 +45,6 @@
   "library.license": "License",
   "library.openLecture": "Open lecture",
   "library.openLectureAria": "Open lecture: {title}",
-
   "about.metaTitle": "About — LectureSight",
   "about.metaDescription": "How LectureSight works, its limitations, AI use and credits.",
   "about.heading": "About LectureSight",
@@ -67,7 +63,6 @@
   "about.credit2": "Lexend typeface by Bonnie Shaver-Troup and Thomas Jockin.",
   "about.credit3": "Interface parts built on Radix UI and shadcn/ui.",
   "about.credit4": "Lecture content credits are listed with each lecture’s license.",
-
   "watch.metaTitle": "Watch lecture — LectureSight",
   "watch.metaDescription": "Lecture player with audio descriptions.",
   "watch.loadingHeading": "Lecture",
@@ -75,7 +70,6 @@
   "watch.unavailableHeading": "Lecture not available",
   "watch.packErrorTitle": "This lecture pack could not be read",
   "watch.skippedEntries": "{count, plural, one {# malformed entry in the pack was skipped.} other {# malformed entries in the pack were skipped.}}",
-
   "player.heading": "Video player",
   "player.regionAria": "Lecture player. Press question mark for shortcuts.",
   "player.checkingVideo": "Checking video file…",
@@ -139,7 +133,6 @@
   "player.editAria": "Edit description at {time}",
   "player.noSlides": "This pack has no slides.",
   "player.slideHeading": "Slide {index}, at {time}. Text on slide:",
-
   "player.status.descriptionsMode": "Descriptions: {mode}.",
   "player.status.playFailed": "The media could not start playing.",
   "player.status.muted": "Muted.",
@@ -155,7 +148,6 @@
   "player.status.autoplayBlocked": "Browser blocked description audio; showing the description as text.",
   "player.status.audioFallbackTts": "Audio for the description at {seconds} seconds could not play; using the on-device voice instead.",
   "player.status.resumeFailed": "Playback could not resume automatically. Press Play to continue.",
-
   "player.shortcutsTitle": "Keyboard shortcuts",
   "player.shortcutsDesc": "These work while focus is inside the player area, except in text fields and sliders.",
   "player.shortcut.spaceK": "Space or K",
@@ -170,7 +162,6 @@
   "player.shortcut.dDesc": "Descriptions on or off",
   "player.shortcut.help": "?",
   "player.shortcut.helpDesc": "This help",
-
   "player.editTitle": "Edit description",
   "player.editTitleAt": "Edit description at {time}",
   "player.editDesc": "Saved only in this browser. An edited description is spoken with the on-device voice because its recorded audio no longer matches.",
@@ -179,7 +170,6 @@
   "player.editRestore": "Restore original",
   "player.editCancel": "Cancel",
   "player.editSave": "Save",
-
   "lowBw.badge": "Low-bandwidth audio-only mode",
   "lowBw.savingsEstimate": "Estimated lecture-media savings {saved} ({percent}, {audioSize} / {videoSize}).",
   "lowBw.missingAudioTitle": "Audio-only file not available",
@@ -190,7 +180,6 @@
   "lowBw.currentSlideLabel": "Current slide ({index} of {total}, from {time}):",
   "lowBw.announceSlidesCheckbox": "Announce slide changes politely",
   "lowBw.slideAnnouncement": "Slide {index}: {text}",
-
   "settings.title": "Settings",
   "settings.description": "Changes apply immediately and are saved on this device.",
   "settings.descriptionMode": "Description mode",
@@ -219,7 +208,6 @@
   "settings.statusUpdated": "Setting updated.",
   "settings.statusReset": "All settings reset to defaults.",
   "settings.done": "Done",
-
   "evidence.metaTitle": "Evaluation evidence — LectureSight",
   "evidence.metaDescription": "Offline evaluation results and methodology for LectureSight descriptions.",
   "evidence.heading": "Evaluation evidence",
@@ -256,11 +244,10 @@
   "evidence.qaJudge": "Judge setup: {judge}",
   "evidence.notesHeading": "Evaluation notes",
   "evidence.methodHeading": "Method and limitations",
-  "evidence.method1": "These metrics come from an offline evaluation on a small gold-annotated lecture set.",
+  "evidence.method1": "When supplied, these metrics come from an external offline evaluation. Detection evaluation requires gold annotations.",
   "evidence.method2": "Automated or LLM-based question-answering proxy scores do not equal learning outcomes for blind or low-vision learners.",
   "evidence.method3": "These figures are not a human user study with blind or low-vision students.",
   "evidence.method4": "Experimental pipeline metrics are separate from user-interface accessibility compliance; this page makes no WCAG conformance claim.",
-
   "pwa.updateAvailable": "A new version of LectureSight is ready.",
   "pwa.reloadNow": "Reload to update",
   "pwa.dismissUpdate": "Later",
@@ -277,5 +264,6 @@
   "pwa.saveVideoBtn": "Save video for offline",
   "pwa.removeOfflineBtn": "Remove offline copy",
   "pwa.removedStatus": "Offline copy removed from this browser.",
-  "pwa.videoOfflineNote": "Video is never downloaded automatically; use “Save video for offline” when video is present and you are not in low-bandwidth mode."
+  "pwa.videoOfflineNote": "Video is never downloaded automatically; use “Save video for offline” when video is present and you are not in low-bandwidth mode.",
+  "evidence.unavailable": "Unavailable"
 }

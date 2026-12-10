@@ -196,7 +196,7 @@ test.describe("Phase 2 Real-Browser Accessibility & Playback Verification", () =
     // 3. Evidence page (confirm no fabricated evaluation metrics)
     await page.goto("/evidence");
     await expect(page.getByRole("heading", { level: 1, name: "Evaluation evidence" })).toBeVisible();
-    await expect(page.getByText(/No evaluation results have been published yet/i)).toBeVisible();
+    await expect(page.getByText("No evaluation data yet", { exact: true })).toBeVisible();
     await expectNoAxeViolations(page, "Evidence");
 
     // 4. Watch page with missing media (/watch/demo-mock)
@@ -448,4 +448,11 @@ test("saved audio-only preference plays descriptions without a video request", a
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect(page.locator("[aria-live='polite']")).toContainText("Title card");
   expect(videos).toEqual([]);
+});
+
+test("renders only supplied evidence with accessible numeric alternatives", async ({page}) => {
+  await page.route("**/packs/evidence.json", route => route.fulfill({json:{schema_version:1,n_clips:1,detection:{pipeline:{precision:0.75}}}}));
+  await page.goto("/evidence");
+  await expect(page.getByRole("cell",{name:"75%"})).toBeVisible();
+  await expectNoAxeViolations(page,"Evidence with supplied data");
 });
