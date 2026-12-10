@@ -264,6 +264,7 @@
   "pwa.saveVideoBtn": "Lưu video để xem ngoại tuyến",
   "pwa.removeOfflineBtn": "Xóa bản lưu ngoại tuyến",
   "pwa.removedStatus": "Đã xóa bản lưu ngoại tuyến khỏi trình duyệt này.",
-  "pwa.videoOfflineNote": "Video không bao giờ tự động tải ngầm; hãy dùng nút “Lưu video để xem ngoại tuyến” khi có video và không bật chế độ tiết kiệm băng thông.",
-  "evidence.unavailable": "Chưa có"
+  "pwa.videoOfflineNote": "Bản ngoại tuyến không bao gồm video bài giảng. Bật chế độ chỉ âm thanh để nghe âm thanh đã lưu.",
+  "evidence.unavailable": "Chưa có",
+  "pwa.status.availableText": "Đã lưu văn bản và các trang chiếu để dùng ngoại tuyến."
 }

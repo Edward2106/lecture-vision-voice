@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { ErrorNotice, MockBanner, StatusNotice } from "@/components/Notices";
 import { usePack } from "@/components/usePacks";
+import { OfflinePack } from "@/components/Offline";
 import { Player } from "@/components/Player";
 import { useI18n } from "@/i18n";
 import type { PackManifest } from "@/types/pack";
@@ -65,6 +66,7 @@ function WatchBody({ id, manifest, skipped }: { id: string; manifest: PackManife
       )}
       {skipped > 0 && <p className="mt-4">{t("watch.skippedEntries", { count: skipped })}</p>}
       <Player key={id} id={id} manifest={manifest} />
+      <OfflinePack key={id+"-offline"} id={id} manifest={manifest} />
     </>
   );
 }

@@ -9,7 +9,24 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+
 export default defineConfig({
+  vite: {
+    plugins: [{
+      name: "lecturesight-offline-shell",
+      apply: "build",
+      generateBundle(_, bundle) {
+        if (this.environment.name !== "client") return;
+        const assets = Object.keys(bundle).filter(name => /\.(js|css)$/.test(name)).map(name => "/" + name);
+        assets.push("/manifest.webmanifest", ...["192","512","maskable"].map(id => "/icons/lecture-" + id + ".png"));
+        const worker = readFileSync("scripts/offline-worker.js", "utf8").replace("__SHELL_ASSETS__", JSON.stringify(assets));
+        const version = createHash("sha256").update(worker).digest("hex").slice(0,16);
+        this.emitFile({ type:"asset", fileName:"sw.js", source:worker.replace("__SHELL_CACHE__", "lecturesight-shell-"+version) });
+      }
+    }]
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

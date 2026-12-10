@@ -93,22 +93,6 @@ export function Player({
   const pendingRestoreRef = useRef<MediaRestoreSnapshot | null>(null);
   const prevLowBwRef = useRef(lowBandwidth);
 
-  if (prevLowBwRef.current !== lowBandwidth) {
-    prevLowBwRef.current = lowBandwidth;
-    switchTokenRef.current += 1;
-    const el = mediaRef.current;
-    const currentT = el ? el.currentTime : liveStateRef.current.time;
-    const wasPlaying = el ? !el.paused && !el.ended : liveStateRef.current.playing;
-    pendingRestoreRef.current = {
-      token: switchTokenRef.current,
-      time: pendingRestoreRef.current?.time ?? currentT,
-      wasPlaying: pendingRestoreRef.current?.wasPlaying ?? wasPlaying,
-      rate: liveStateRef.current.rate,
-      volume: liveStateRef.current.volume,
-      muted: liveStateRef.current.muted,
-    };
-  }
-
   const spokenTime = useCallback(
     (seconds: number) => {
       const total = Math.max(0, Math.round(seconds));
@@ -237,6 +221,22 @@ export function Player({
     onStatus: setStatus,
     onError: setStatus,
   });
+
+  if (prevLowBwRef.current !== lowBandwidth) {
+    prevLowBwRef.current = lowBandwidth;
+    switchTokenRef.current += 1;
+    const el = mediaRef.current;
+    const currentT = el ? el.currentTime : liveStateRef.current.time;
+    const wasPlaying = el ? (!el.paused || engine.resumeAfterDescription.current) && !el.ended : liveStateRef.current.playing;
+    pendingRestoreRef.current = {
+      token: switchTokenRef.current,
+      time: pendingRestoreRef.current?.time ?? currentT,
+      wasPlaying: pendingRestoreRef.current?.wasPlaying ?? wasPlaying,
+      rate: liveStateRef.current.rate,
+      volume: liveStateRef.current.volume,
+      muted: liveStateRef.current.muted,
+    };
+  }
 
   const applyPendingRestore = useCallback(
     (el: HTMLMediaElement) => {

@@ -3,3 +3,4 @@ Branch phase3 began at f97740a. Tasks 1–4 confirmed in history. No staged chan
 Baseline: 59/60 Vitest passed. The saved preference was read after a video HEAD request. TypeScript and production build exited 0.
 Task 5 implemented. 65 unit tests, TypeScript, build and Chromium audio playback with zero video requests passed. Next: Task 6 evidence. Tasks 7-9 pending.
 Task 5 checkpoint 89a12d2. Task 6 verified with 74 passing unit tests, clean typecheck, production build and a Chromium evidence-table axe scan. Next: Task 7 production PWA and pack caching.
+Task 6 checkpoint 6bd327d. Task 7 passed 83 unit tests, typecheck, build and two production Chromium tests. Verified offline watch reload, real cached WAV playback, byte ranges, removal, partial status and library reload. Used the Nitro node-server production preset because vite preview looked for an absent dist/server/server.js. Next: README, then full regression and accessibility matrix.

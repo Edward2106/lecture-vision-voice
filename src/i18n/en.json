@@ -264,6 +264,7 @@
   "pwa.saveVideoBtn": "Save video for offline",
   "pwa.removeOfflineBtn": "Remove offline copy",
   "pwa.removedStatus": "Offline copy removed from this browser.",
-  "pwa.videoOfflineNote": "Video is never downloaded automatically; use “Save video for offline” when video is present and you are not in low-bandwidth mode.",
-  "evidence.unavailable": "Unavailable"
+  "pwa.videoOfflineNote": "Offline copies exclude lecture video. Use audio-only mode for saved lecture audio.",
+  "evidence.unavailable": "Unavailable",
+  "pwa.status.availableText": "Available offline for text and supplied slides."
 }

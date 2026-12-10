@@ -503,5 +503,5 @@ export function useDescriptionEngine(o: EngineOptions) {
   // Unmount cleanup: cancel active/queued work and restore user volume synchronously.
   useEffect(() => cancelAll, [cancelAll]);
 
-  return { ducked, active, cancelAll };
+  return { ducked, active, cancelAll, resumeAfterDescription: resumeAllowed };
 }
