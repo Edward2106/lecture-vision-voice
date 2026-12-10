@@ -89,7 +89,7 @@ function LectureCard({ id }: { id: string }) {
         {lecture.title}
       </h3>
       {lecture.mock && (
-        <p className="mock-banner mt-3 inline-block rounded-md border-2 border-warning-foreground bg-warning px-3 py-1 font-bold text-warning-foreground">
+        <p lang="en" className="mock-banner mt-3 inline-block rounded-md border-2 border-warning-foreground bg-warning px-3 py-1 font-bold text-warning-foreground">
           {t("app.mockBanner")}
         </p>
       )}

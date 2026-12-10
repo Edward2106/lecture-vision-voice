@@ -247,6 +247,7 @@ describe("Low-bandwidth mode & manifest extensions (Subphase 3.4)", () => {
     // Play video, seek to 42s, set speed to 1.5x, set volume to 0.65.
     fireEvent.click(screen.getByRole("button", { name: "Play" }));
     fireEvent.change(screen.getByLabelText("Speed"), { target: { value: "1.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Mute" }));
     fireEvent.change(screen.getByRole("slider", { name: "Volume" }), { target: { value: "0.65" } });
     act(() => {
       videoEl.currentTime = 42;
@@ -269,7 +270,16 @@ describe("Low-bandwidth mode & manifest extensions (Subphase 3.4)", () => {
       expect(finalAudio.currentTime).toBe(42);
       expect(finalAudio.playbackRate).toBe(1.5);
       expect(finalAudio.volume).toBeCloseTo(0.65);
+      expect(finalAudio.muted).toBe(true);
       expect(finalAudio.paused).toBe(false);
     });
+
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    fireEvent.click(screen.getByRole("button", { name: /Toggle low-bw/i }));
+    const pausedVideo = await screen.findByLabelText("Video: Low Bandwidth Test Lecture") as HTMLVideoElement;
+    fireEvent.loadedMetadata(pausedVideo);
+    expect(pausedVideo.paused).toBe(true);
+    expect(pausedVideo.currentTime).toBe(42);
+    expect(pausedVideo.muted).toBe(true);
   });
 });

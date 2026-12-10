@@ -127,6 +127,8 @@ describe("Internationalization (Subphase 3.2)", () => {
       "src/routes/index.tsx",
       "src/routes/about.tsx",
       "src/routes/evidence.tsx",
+      "src/components/Evidence.tsx",
+      "src/components/Offline.tsx",
       "src/routes/watch/$id.tsx",
     ];
 

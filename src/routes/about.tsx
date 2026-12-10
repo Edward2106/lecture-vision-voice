@@ -26,7 +26,7 @@ function About() {
   }, [t]);
 
   return (
-    <div className="max-w-prose space-y-4 text-lg">
+    <div className="max-w-prose space-y-4 wrap-anywhere text-lg">
       <h1 className="text-4xl font-bold">{t("about.heading")}</h1>
 
       <h2 className={h2}>{t("about.howHeading")}</h2>

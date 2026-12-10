@@ -91,7 +91,7 @@ export function Player({
   liveStateRef.current = { time, playing, rate, volume, muted };
   const switchTokenRef = useRef(0);
   const pendingRestoreRef = useRef<MediaRestoreSnapshot | null>(null);
-  const prevLowBwRef = useRef(lowBandwidth);
+
 
   const spokenTime = useCallback(
     (seconds: number) => {
@@ -156,6 +156,7 @@ export function Player({
     if (!hydrated) return;
     let live = true;
     if (lowBandwidth) {
+      setVideoCheck("checking");
       setVideoError(false);
       setAudioError(false);
       const audioFile = files.audio;
@@ -170,6 +171,7 @@ export function Player({
         if (live) setAudioCheck(ok ? "present" : "missing");
       });
     } else {
+      setAudioCheck("checking");
       setVideoCheck("checking");
       setVideoError(false);
       void assetExists(packUrl(id, files.video)).then((ok) => {
@@ -222,21 +224,33 @@ export function Player({
     onError: setStatus,
   });
 
-  if (prevLowBwRef.current !== lowBandwidth) {
-    prevLowBwRef.current = lowBandwidth;
-    switchTokenRef.current += 1;
-    const el = mediaRef.current;
-    const currentT = el ? el.currentTime : liveStateRef.current.time;
-    const wasPlaying = el ? (!el.paused || engine.resumeAfterDescription.current) && !el.ended : liveStateRef.current.playing;
-    pendingRestoreRef.current = {
-      token: switchTokenRef.current,
-      time: pendingRestoreRef.current?.time ?? currentT,
-      wasPlaying: pendingRestoreRef.current?.wasPlaying ?? wasPlaying,
-      rate: liveStateRef.current.rate,
-      volume: liveStateRef.current.volume,
-      muted: liveStateRef.current.muted,
-    };
-  }
+  const resumeAfterDescription = engine.resumeAfterDescription;
+  const detachedMedia = useRef<HTMLMediaElement | null>(null);
+  const bindMedia = useCallback((next: HTMLMediaElement | null) => {
+    const previous = mediaRef.current;
+    if (previous && previous !== next) {
+      const pending = pendingRestoreRef.current;
+      pendingRestoreRef.current = {
+        token: ++switchTokenRef.current,
+        time: pending?.time ?? previous.currentTime,
+        wasPlaying: pending?.wasPlaying ?? ((!previous.paused || resumeAfterDescription.current) && !previous.ended),
+        rate: liveStateRef.current.rate,
+        volume: liveStateRef.current.volume,
+        muted: liveStateRef.current.muted,
+      };
+      mediaRef.current = null;
+      detachedMedia.current = previous;
+      queueMicrotask(() => {
+        // StrictMode can reattach the same node before this commit finishes.
+        if (previous.isConnected || previous === mediaRef.current) return;
+        previous.removeAttribute("src");
+        previous.load();
+      });
+    }
+    if (next && next === detachedMedia.current) pendingRestoreRef.current = null;
+    if (next) detachedMedia.current = null;
+    mediaRef.current = next;
+  }, [resumeAfterDescription]);
 
   const applyPendingRestore = useCallback(
     (el: HTMLMediaElement) => {
@@ -497,9 +511,7 @@ export function Player({
                 {files.audio && audioCheck === "present" && !audioError && (
                   <>
                     <audio
-                      ref={(el) => {
-                        mediaRef.current = el;
-                      }}
+                      ref={bindMedia}
                       src={packUrl(id, files.audio)}
                       preload="metadata"
                       muted={muted}
@@ -526,8 +538,10 @@ export function Player({
                       ) : (
                         <div className="mt-2 space-y-2">
                           {currentSlide.thumb && <img
+                            key={currentSlide.thumb}
                             src={packUrl(id, currentSlide.thumb)}
-                            alt=""
+                            onError={e => { e.currentTarget.hidden = true; }}
+                            alt={currentSlide.ocr_text ? "" : t("lowBw.thumbnail", {index:slideIdx+1})}
                             className="w-full rounded-sm border border-border"
                           />}
                           <p>
@@ -538,7 +552,7 @@ export function Player({
                                 time: formatTime(currentSlide.t),
                               })}
                             </span>{" "}
-                            {currentSlide.ocr_text}
+                            {currentSlide.ocr_text || t("lowBw.noOcr")}
                           </p>
                         </div>
                       )}
@@ -574,9 +588,7 @@ export function Player({
                 )}
                 {videoCheck === "present" && !videoError && (
                   <video
-                    ref={(el) => {
-                      mediaRef.current = el;
-                    }}
+                    ref={bindMedia}
                     src={packUrl(id, files.video)}
                     preload="metadata"
                     playsInline
@@ -889,7 +901,8 @@ export function Player({
                     <li key={`${s.t}-${i}`} className="rounded-md border-2 border-border p-3">
                       {s.thumb && <img
                         src={packUrl(id, s.thumb)}
-                        alt=""
+                        onError={e => { e.currentTarget.hidden = true; }}
+                        alt={s.ocr_text ? "" : t("lowBw.thumbnail", {index:i+1})}
                         className="w-full rounded-sm border border-border"
                         loading="lazy"
                       />}
@@ -897,7 +910,7 @@ export function Player({
                         <span className="font-bold">
                           {t("player.slideHeading", { index: i + 1, time: formatTime(s.t) })}
                         </span>{" "}
-                        {s.ocr_text}
+                        {s.ocr_text || t("lowBw.noOcr")}
                       </p>
                       <button
                         type="button"

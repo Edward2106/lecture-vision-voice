@@ -118,6 +118,8 @@ Production registers a versioned service worker. Opening a pack saves its manife
 
 The worker caches the local app shell and visited navigation responses. Keep the page open until saving finishes on the first visit. External Google Fonts use normal browser loading with local fallbacks offline. An available worker update offers a reload action so the student can choose when to interrupt playback.
 
+To install, open the production site in a browser with PWA support and choose its install or Add to Home Screen action when available. Launch the installed app, open a lecture while connected and check its offline status before disconnecting.
+
 ## Accessibility, demonstration and verification
 
 Use the skip link, visible focus indicators, caption controls, tab panels, accessible dialogs, theme choices, reduced motion and forced colors. Begin a demonstration at the library, open the demo lecture, review its descriptions and slides, switch language, then open Settings. The checked-in demo intentionally lacks playable lecture media. Its warning reads **MOCK DATA: not real pipeline output**. Use the isolated browser suite to demonstrate timed playback and offline audio until a real pack is available.

@@ -456,3 +456,25 @@ test("renders only supplied evidence with accessible numeric alternatives", asyn
   await expect(page.getByRole("cell",{name:"75%"})).toBeVisible();
   await expectNoAxeViolations(page,"Evidence with supplied data");
 });
+
+test("audio-only timeline ducks, pauses, resumes and honors Off", async ({page})=>{
+  generateFixtures();
+  await mountSyntheticFixtureRoutes(page,Buffer.alloc(0));
+  const videos:string[]=[];
+  page.on("request",req=>{if(/\/video\.(mp4|webm)/.test(req.url()))videos.push(req.url());});
+  await page.addInitScript(()=>localStorage.setItem("lecturesight-settings-v1",JSON.stringify({lowBandwidth:true,descriptionMode:"audio",detailLevel:"essential"})));
+  await page.goto("/watch/synthetic-fixture");
+  const audio=page.locator("audio");
+  await page.getByRole("button",{name:"Play",exact:true}).click();
+  await expect.poll(()=>audio.evaluate((el:HTMLAudioElement)=>el.volume),{intervals:[50]}).toBeCloseTo(0.3);
+  await expect(page.locator("p",{hasText:"Describing:"})).toContainText("Possibly:");
+  await expect.poll(()=>audio.evaluate((el:HTMLAudioElement)=>el.paused)).toBe(true);
+  await expect.poll(()=>audio.evaluate((el:HTMLAudioElement)=>el.paused)).toBe(false);
+  await page.getByRole("radio",{name:"Pause and describe"}).check();
+  await audio.evaluate((el:HTMLAudioElement)=>{el.currentTime=0.5;void el.play();});
+  await expect(page.locator("p",{hasText:"Describing:"})).toContainText("Title card");
+  expect(await audio.evaluate((el:HTMLAudioElement)=>el.paused)).toBe(true);
+  await page.getByRole("radio",{name:"Off",exact:true}).check();
+  await expect(page.locator("p",{hasText:"Describing:"})).toHaveCount(0);
+  expect(videos).toEqual([]);
+});

@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n";
 export function MockBanner() {
   const { t } = useI18n();
   return (
-    <p className="mock-banner rounded-md border-2 border-warning-foreground bg-warning px-4 py-3 text-lg font-bold text-warning-foreground">
+    <p lang="en" className="mock-banner rounded-md border-2 border-warning-foreground bg-warning px-4 py-3 text-lg font-bold text-warning-foreground">
       {t("app.mockBanner")}
     </p>
   );

@@ -107,7 +107,7 @@ export function parseManifest(raw: unknown): LoadResult<ParsedPack> {
   if (!isObj(l) || !isStr(l["id"]) || !isStr(l["title"]) || !isStr(l["lang"]) || !isNum(l["duration_s"]) || !isStr(l["license"]) || typeof l["mock"] !== "boolean") {
     return { ok: false, error: "The manifest's lecture section is missing or malformed." };
   }
-  if (!isObj(f) || !safeAssetPath(f["video"]) || !safeAssetPath(f["captions"])) {
+  if (!isObj(f) || !safeAssetPath(f["video"]) || !safeAssetPath(f["captions"]) || f["video"] === f["captions"]) {
     return { ok: false, error: "The manifest's files section is missing or malformed." };
   }
 
@@ -132,6 +132,8 @@ export function parseManifest(raw: unknown): LoadResult<ParsedPack> {
     .filter((s): s is Slide => s !== null)
     .sort((a, b) => a.t - b.t);
 
+  for (const d of descriptions) if (d.audio === files.video) d.audio = null;
+  for (const slide of slides) if (slide.thumb === files.video) slide.thumb = "";
   return {
     ok: true,
     data: {

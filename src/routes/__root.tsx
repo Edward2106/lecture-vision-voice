@@ -9,10 +9,9 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SettingsProvider, useSettings } from "../context/SettingsContext";
 import { Preferences, preferencesBootScript } from "../components/Preferences";
 import { SettingsDialog } from "../components/SettingsDialog";
@@ -47,12 +46,9 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorBody({ error, reset }: ErrorComponentProps) {
+function ErrorBody({ reset }: ErrorComponentProps) {
   const router = useRouter();
   const { t } = useI18n();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">

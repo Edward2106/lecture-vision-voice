@@ -218,3 +218,26 @@ video::cue { font-size: var(--caption-font-size, 1rem); line-height: var(--capti
 @media (forced-colors: active) {
   .cue[aria-current="true"] { outline-color: Highlight; }
 }
+
+@media (forced-colors: active) {
+  :root, :root.dark {
+    --background: Canvas;
+    --foreground: CanvasText;
+    --card: Canvas;
+    --card-foreground: CanvasText;
+    --muted: Canvas;
+    --muted-foreground: CanvasText;
+    --secondary: Canvas;
+    --secondary-foreground: CanvasText;
+    --accent: ButtonFace;
+    --accent-foreground: ButtonText;
+    --primary: ButtonFace;
+    --primary-foreground: ButtonText;
+    --warning: Canvas;
+    --warning-foreground: CanvasText;
+    --destructive: CanvasText;
+    --border: CanvasText;
+  }
+  a.bg-primary { color: LinkText; background: Canvas; border: 2px solid LinkText; }
+  button.bg-primary { color: ButtonText; background: ButtonFace; border: 2px solid ButtonText; }
+}
