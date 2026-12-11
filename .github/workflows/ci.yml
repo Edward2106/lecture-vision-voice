@@ -2,20 +2,46 @@ name: CI
 
 on:
   push:
-    branches: [main, repo-cleanup]
+    branches: [main, repo-cleanup, pipeline]
   pull_request:
     branches: [main]
 
 jobs:
-  web:
-    name: Web App (Typecheck, Test, Build)
+  pipeline:
+    name: Python Pipeline & Notebook Hygiene
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: web
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lightweight pipeline dev dependencies
+        run: pip install -r pipeline/requirements-dev.txt
+
+      - name: Run pipeline & evaluation pytest suite (no heavy model weights)
+        run: pytest
+
+      - name: Check Colab notebook JSON & stripped outputs
+        run: python -m pipeline.strip_notebook --check notebooks/build_pack_colab.ipynb
+
+  web:
+    name: Web App (Typecheck, Test, Build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python (for Python-to-Web schema cross-check)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lightweight pipeline dev dependencies
+        run: pip install -r pipeline/requirements-dev.txt
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -27,14 +53,18 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install dependencies
+      - name: Install web dependencies
+        working-directory: web
         run: bun install --frozen-lockfile
 
       - name: TypeScript typecheck
+        working-directory: web
         run: bunx tsc --noEmit
 
-      - name: Unit & component tests
+      - name: Unit, component & Python-compatibility tests
+        working-directory: web
         run: bunx vitest run
 
       - name: Production build
+        working-directory: web
         run: bun run build

@@ -55,10 +55,10 @@ export interface PackManifest {
     audio?: string | null;      // Optional pack-relative audio-only lecture file
   };
   sizes?: {
-    video_bytes?: number;               // Positive finite integer/number
-    audio_bytes?: number;               // Positive finite integer/number
-    captions_bytes?: number;
-    descriptions_audio_bytes?: number;
+    video_bytes?: number;               // Strictly positive finite number (> 0); omit if 0
+    audio_bytes?: number;               // Strictly positive finite number (> 0); omit if 0
+    captions_bytes?: number;            // Strictly positive finite number (> 0); omit if 0
+    descriptions_audio_bytes?: number;  // Strictly positive finite number (> 0); omit if 0
   };
   descriptions: Array<{
     id: string;
@@ -81,7 +81,8 @@ export interface PackManifest {
 ```
 
 ### Validation Rules
-- All asset paths (`files.video`, `files.captions`, `files.audio`, `descriptions[].audio`, `slides[].thumb`) must be strictly relative to `/packs/<id>/`. Absolute URLs, `//` URLs, `..` segments, backslashes, `?` query strings, `#` fragments, and percent-encoded paths are rejected.
+- All asset paths (`files.video`, `files.captions`, `files.audio`, `descriptions[].audio`, `slides[].thumb`) must be strictly relative to `/packs/<id>/`. Absolute URLs, `//` URLs, `..` segments, backslashes, `?` query strings, `#` fragments, and percent-encoded paths are rejected (`safeAssetPath` in `web/src/lib/packs.ts`, mirrored verbatim by `is_safe_asset_path` in [pipeline/schemas.py](../pipeline/schemas.py)).
+- **`sizes.*` values must be strictly greater than `0` (`val > 0`):** `parseOptionalSizes` in `web/src/lib/packs.ts` logs a warning and ignores any `sizes.*` property that is `<= 0` (for example, `descriptions_audio_bytes: 0` when a pack has zero recorded description clips). [pipeline/export_pack.py](../pipeline/export_pack.py) and `PACK_MANIFEST_JSON_SCHEMA` (`exclusiveMinimum: 0`) therefore omit `0`-byte keys automatically and omit `sizes` completely when empty.
 - Invalid optional fields (`files.audio`, individual `sizes.*` properties) are ignored individually with a console warning rather than failing the pack.
 - Malformed entries in `descriptions` or `slides` are skipped individually and reported via an accessible notice showing the skipped count.
 

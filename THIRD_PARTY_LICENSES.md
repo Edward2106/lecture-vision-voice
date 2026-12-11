@@ -1,8 +1,8 @@
 # Third-Party Dependency Licenses
 
-This file is generated from the actual installed dependency tree in `web/node_modules/` (locked by `web/bun.lock`). It covers both runtime (`dependencies`) and development/build/testing (`devDependencies`) packages.
-
-> **Note on Python offline pipeline dependencies:** This repository does not include a Python `requirements.txt` or `pyproject.toml`; the offline pack-generation pipeline runs externally (e.g., on Google Colab). See [CREDITS.md](CREDITS.md) for offline pipeline component credits.
+This file is generated from the actual installed dependency trees of:
+1. **Web application (`web/node_modules/`, locked by `web/bun.lock`):** `526` installed npm packages.
+2. **Python offline pipeline & test suite (`pipeline/requirements-dev.txt` & `pipeline/requirements.txt`):** verified via `pip-licenses` / `importlib.metadata` (see [Python Pipeline & Dev Dependencies](#python-pipeline--dev-dependencies) at the bottom of this file, and [CREDITS.md](CREDITS.md) for ML model checkpoint credits).
 
 ## Summary by License
 
@@ -607,3 +607,53 @@ This file is generated from the actual installed dependency tree in `web/node_mo
 | Package | Version | Repository / Homepage |
 | --- | --- | --- |
 | `isbot` | `5.2.1` | [https://github.com/omrilotan/isbot](https://github.com/omrilotan/isbot) |
+
+---
+
+## Python Pipeline & Dev Dependencies
+
+### Verified Installed Local Dev/Test Environment (`pipeline/requirements-dev.txt`, 24 packages excluding `pip`)
+
+Extracted from `.venv` package metadata via `pip-licenses` / `importlib.metadata`:
+
+| Package | Version | License | Homepage / Repository |
+| --- | --- | --- | --- |
+| `anyio` | `4.16.0` | `MIT` | [https://anyio.readthedocs.io/en/latest/](https://anyio.readthedocs.io/en/latest/) |
+| `attrs` | `26.1.0` | `MIT` | [https://www.attrs.org/](https://www.attrs.org/) |
+| `certifi` | `2026.11.20` | `MPL-2.0` | [https://github.com/certifi/python-certifi](https://github.com/certifi/python-certifi) |
+| `colorama` | `0.4.6` | `BSD-3-Clause` | [https://github.com/tartley/colorama](https://github.com/tartley/colorama) |
+| `h11` | `0.16.0` | `MIT` | [https://github.com/python-hyper/h11](https://github.com/python-hyper/h11) |
+| `httpcore` | `1.0.9` | `BSD-3-Clause` | [https://www.encode.io/httpcore](https://www.encode.io/httpcore) |
+| `httpx` | `0.28.1` | `BSD-3-Clause` | [https://github.com/encode/httpx](https://github.com/encode/httpx) |
+| `idna` | `3.21` | `BSD-3-Clause` | [https://github.com/kjd/idna](https://github.com/kjd/idna) |
+| `iniconfig` | `2.3.1` | `MIT` | [https://github.com/pytest-dev/iniconfig](https://github.com/pytest-dev/iniconfig) |
+| `jsonschema` | `4.23.0` | `MIT` | [https://github.com/python-jsonschema/jsonschema](https://github.com/python-jsonschema/jsonschema) |
+| `jsonschema-specifications` | `2025.9.1` | `MIT` | [https://jsonschema-specifications.readthedocs.io/](https://jsonschema-specifications.readthedocs.io/) |
+| `numpy` | `2.2.4` | `BSD-3-Clause` | [https://numpy.org](https://numpy.org) |
+| `packaging` | `26.4` | `Apache-2.0 OR BSD-2-Clause` | [https://packaging.pypa.io/](https://packaging.pypa.io/) |
+| `pillow` | `11.1.0` | `MIT-CMU` | [https://github.com/python-pillow/Pillow](https://github.com/python-pillow/Pillow) |
+| `pip-licenses` | `5.0.0` | `MIT` | [https://github.com/raimon49/pip-licenses](https://github.com/raimon49/pip-licenses) |
+| `pluggy` | `1.7.0` | `MIT` | [https://github.com/pytest-dev/pluggy](https://github.com/pytest-dev/pluggy) |
+| `prettytable` | `3.19.0` | `BSD-3-Clause` | [https://github.com/prettytable/prettytable](https://github.com/prettytable/prettytable) |
+| `pytest` | `8.3.5` | `MIT` | [https://docs.pytest.org/](https://docs.pytest.org/) |
+| `PyYAML` | `6.0.2` | `MIT` | [https://pyyaml.org/](https://pyyaml.org/) |
+| `referencing` | `0.37.0` | `MIT` | [https://referencing.readthedocs.io/](https://referencing.readthedocs.io/) |
+| `rpds-py` | `2026.9.1` | `MIT` | [https://rpds.readthedocs.io/](https://rpds.readthedocs.io/) |
+| `tomli` | `2.5.0` | `MIT` | [https://github.com/hukkin/tomli](https://github.com/hukkin/tomli) |
+| `typing_extensions` | `4.16.0` | `PSF-2.0` | [https://github.com/python/typing_extensions](https://github.com/python/typing_extensions) |
+| `wcwidth` | `0.9.6` | `MIT` | [https://github.com/jquast/wcwidth](https://github.com/jquast/wcwidth) |
+
+### Additional Pinned Google Colab ML Dependencies (`pipeline/requirements.txt`)
+
+*(Not installed on the local development host; verify exact transitive wheel licenses with `pip-licenses` on Colab when building packs for redistribution.)*
+
+| Package | Pinned Version | Upstream License | Repository |
+| --- | --- | --- | --- |
+| `faster-whisper` | `1.1.1` | `MIT` (transitive `ctranslate2`: `MIT`; `av`/PyAV: `BSD-3-Clause`, links FFmpeg) | [https://github.com/SYSTRAN/faster-whisper](https://github.com/SYSTRAN/faster-whisper) |
+| `scenedetect[opencv]` | `0.6.5.2` | `BSD-3-Clause` (`opencv-python`: `Apache-2.0`) | [https://github.com/Breakthrough/PySceneDetect](https://github.com/Breakthrough/PySceneDetect) |
+| `pytesseract` | `0.3.13` | `Apache-2.0` | [https://github.com/madmaze/pytesseract](https://github.com/madmaze/pytesseract) |
+| `piper-tts` | `1.2.0` | `MIT` (transitive `piper-phonemize` / `espeak-ng`: License: to be verified — `espeak-ng` is `GPL-3.0+` when invoked/linked on Colab) | [https://github.com/rhasspy/piper](https://github.com/rhasspy/piper) |
+| `transformers` | `4.49.0` | `Apache-2.0` | [https://github.com/huggingface/transformers](https://github.com/huggingface/transformers) |
+| `accelerate` | `1.4.0` | `Apache-2.0` | [https://github.com/huggingface/accelerate](https://github.com/huggingface/accelerate) |
+| `bitsandbytes` | `0.45.3` | `MIT` | [https://github.com/bitsandbytes-foundation/bitsandbytes](https://github.com/bitsandbytes-foundation/bitsandbytes) |
+| `qwen-vl-utils` | `0.0.10` | `Apache-2.0` | [https://github.com/QwenLM/Qwen2.5-VL](https://github.com/QwenLM/Qwen2.5-VL) |

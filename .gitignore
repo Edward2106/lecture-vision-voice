@@ -60,8 +60,15 @@ env/
 htmlcov/
 .ipynb_checkpoints/
 
-# Raw media, model weights, and oversized local datasets
+# Raw media, model weights, pipeline caches, and local run outputs
 data/raw/
+.cache/
+runs/
+packs_out/
+eval/results/*
+!eval/results/.gitkeep
+*.egg-info/
+build/
 *.pt
 *.pth
 *.onnx
@@ -70,6 +77,10 @@ data/raw/
 *.bin
 *.gguf
 *.ckpt
+*.mp4
+*.mkv
+*.mov
+*.avi
 
 # OS & Editor files
 .DS_Store

@@ -97,11 +97,11 @@ flowchart LR
   PWA <--> ENG
 ```
 
-1. **Offline pack creation:** A Python workflow (designed for Google Colab) processes a lecture recording once to produce WebVTT captions, slide thumbnails with OCR text, timestamped visual-gap descriptions (`"ocr"`, `"vlm"`, or `"human_edit"`), synthesized description clips, and an optional audio-only lecture file.
-2. **Static pack validation:** In the browser, [web/src/lib/packs.ts](web/src/lib/packs.ts) validates every JSON and media asset, rejects SPA HTML fallback responses as missing files, and confines all paths inside `/packs/<id>/`.
-3. **Deterministic playback:** [web/src/lib/scheduler.ts](web/src/lib/scheduler.ts) and [web/src/hooks/useDescriptionEngine.ts](web/src/hooks/useDescriptionEngine.ts) synchronize descriptions against the HTML5 `<video>` or `<audio>` timeline without calling any external AI service.
+1. **Offline pack creation (`pipeline/`):** The Python package in [pipeline/](pipeline/) (run locally or on free Google Colab T4 via [notebooks/build_pack_colab.ipynb](notebooks/build_pack_colab.ipynb)) processes a lecture recording once to produce WebVTT captions, settled slide thumbnails with OCR text, timestamped visual-gap descriptions (`"ocr"`, `"vlm"`, or `"human_edit"`), grounding verification scores, offline Piper TTS audio clips, and an optional audio-only lecture file.
+2. **Static pack validation (`web/`):** In the browser, [web/src/lib/packs.ts](web/src/lib/packs.ts) validates every JSON and media asset, rejects SPA HTML fallback responses as missing files, and confines all paths inside `/packs/<id>/`.
+3. **Deterministic playback (`web/`):** [web/src/lib/scheduler.ts](web/src/lib/scheduler.ts) and [web/src/hooks/useDescriptionEngine.ts](web/src/hooks/useDescriptionEngine.ts) synchronize descriptions against the HTML5 `<video>` or `<audio>` timeline without calling any external AI service.
 
-See [docs/architecture.md](docs/architecture.md) for further technical details.
+See [docs/architecture.md](docs/architecture.md) and [docs/pipeline.md](docs/pipeline.md) for full stage-by-stage technical details.
 
 ---
 
@@ -120,12 +120,13 @@ lecture-vision-voice/
 ├── SECURITY.md                  # Security boundaries and vulnerability reporting policy
 ├── CHANGELOG.md                 # Project history (Keep a Changelog)
 ├── AGENTS.md                    # Project coding-agent and architectural guardrails
-├── .gitignore                   # Node/Bun/Vite/Nitro, Playwright, Python/Colab, media rules
-├── .env.example                 # Optional build/preview environment variable names (no secrets)
+├── pyproject.toml               # Python package & pytest configuration for pipeline/ and eval/
+├── .gitignore                   # Node/Bun/Vite/Nitro, Playwright, Python/Colab, caches, media rules
+├── .env.example                 # Optional build & pipeline environment variable names (no secrets)
 ├── .editorconfig                # Consistent cross-editor indentation and line endings
-├── .github/workflows/ci.yml     # GitHub Actions CI (typecheck, Vitest, production build)
+├── .github/workflows/ci.yml     # GitHub Actions CI (web typecheck/Vitest/build + Python pytest)
 │
-├── web/                         # React + TanStack Start + Vite + Tailwind web application
+├── web/                         # React + TanStack Start + Vite + Tailwind web application (zero AI)
 │   ├── package.json             # Web scripts and dependencies
 │   ├── bun.lock                 # Frozen Bun lockfile
 │   ├── vite.config.ts           # TanStack Start + Nitro + offline service-worker build plugin
@@ -147,13 +148,34 @@ lecture-vision-voice/
 │   │   ├── i18n/                # Typed English (en.json) and Vietnamese (vi.json) dictionaries
 │   │   ├── lib/                 # packs, scheduler, settings, storage, vtt, low-bandwidth, offline, evidence
 │   │   ├── routes/              # /, /watch/$id, /evidence, /about, __root.tsx
-│   │   ├── test/                # 13 Vitest unit, integration, and axe-core test suites (83 tests)
+│   │   ├── test/                # 14 Vitest unit, integration, axe-core & Python-compat suites (84 tests)
 │   │   └── types/               # PackManifest TypeScript definitions
 │   ├── e2e/                     # Development Chromium E2E & WCAG 2.2 AA playback suite
 │   └── e2e-production/          # Production Nitro offline PWA & multilingual accessibility matrix
 │
-└── docs/                        # Architecture, schemas, accessibility, limitations & reports
+├── pipeline/                    # Offline Python pack-generation package (Colab T4 / local CLI)
+│   ├── requirements.txt         # Pinned Colab ML & pipeline runtime dependencies
+│   ├── requirements-dev.txt     # Lightweight local development & pytest dependencies (no GPU weights)
+│   ├── configs/                 # default.yaml and deixis_patterns.yaml
+│   ├── prompts/                 # describe_style.md audio-description style rules
+│   ├── ingest.py, asr.py, vtt.py, slides.py, ocr.py
+│   ├── gap_detector.py, llm.py, describe.py, verify.py
+│   └── tts.py, placement.py, export_pack.py, orchestrator.py, cli.py, strip_notebook.py
+│
+├── notebooks/
+│   └── build_pack_colab.ipynb   # Thin Google Colab T4 wrapper notebook (outputs stripped)
+│
+├── eval/                        # Offline evaluation suite & human gold annotation tooling
+│   ├── annotate_guide.md        # Human gold annotation schema & instructions
+│   ├── annotate_helper.py       # Timestamped WebVTT cue lister & skeleton initializer
+│   ├── gold/EXAMPLE_TEMPLATE.json # Empty template (refuses eval until real gold files are added)
+│   └── gold_validator.py, metrics.py, baselines.py, qa_proxy.py, runner.py
+│
+├── tests/                       # Python pytest suite (24 unit/integration tests using deterministic fakes)
+│
+└── docs/                        # Architecture, pipeline, schemas, accessibility, limitations & reports
     ├── architecture.md
+    ├── pipeline.md
     ├── schema.md
     ├── a11y-checklist.md
     ├── test-log.md
@@ -163,7 +185,8 @@ lecture-vision-voice/
     ├── phase3-verification-report.md
     ├── phase3-progress.md
     ├── CLEANUP_PLAN.md
-    └── CLEANUP_REPORT.md
+    ├── CLEANUP_REPORT.md
+    └── PIPELINE_REPORT.md
 ```
 
 ---
@@ -230,20 +253,33 @@ bunx playwright test -c playwright.production.config.ts
 
 ## Running the Offline Pipeline (Google Colab)
 
-<!-- TODO: Add notebooks/<pipeline_notebook>.ipynb once the Colab notebook is committed to this repository -->
+The offline pack-generation pipeline lives in [pipeline/](pipeline/) with a thin Google Colab T4 wrapper at [notebooks/build_pack_colab.ipynb](notebooks/build_pack_colab.ipynb). Full configuration and stage details are documented in [docs/pipeline.md](docs/pipeline.md).
 
-> **Repository note:** This repository currently houses the LectureSight web player (`web/`). The Python offline pack-generation notebook runs externally on Google Colab.
+### Option A: Google Colab (Free T4 GPU)
+1. Open [notebooks/build_pack_colab.ipynb](notebooks/build_pack_colab.ipynb) in Google Colab and select **Runtime → Change runtime type → T4 GPU**.
+2. **Colab Secrets (by variable name only):** The default configuration runs local open-source weights (`faster-whisper` `small`, `Qwen/Qwen2.5-3B-Instruct` 4-bit, `Tesseract`/`PaddleOCR`, and offline `Piper TTS`). If you switch `llm.provider` to `"openai_compatible"`, store your key strictly in Colab Secrets (`google.colab.userdata`) by name (`GEMINI_API_KEY`, `OPENAI_API_KEY`, or `LECTURESIGHT_LLM_API_KEY`)—never paste keys into cells or YAML files.
+3. Run the build cell on a licensed lecture clip and download the zipped `<pack-id>/` archive.
 
-1. **Colab Secrets (by variable name only):** Store any model/API credentials strictly inside Google Colab Secrets (`google.colab.userdata`) or environment variables (for example, `GEMINI_API_KEY` or `OPENAI_API_KEY` if your VLM step uses a hosted multimodal API)—never hardcode keys in notebook cells or commit cell outputs.
-2. **Expected pipeline output folder (`<pack-id>/`):**
-   - `manifest.json` (with `"mock": false` only for real pipeline output and accurate `lecture.license`)
-   - `captions.vtt` (WebVTT captions)
-   - `video.mp4` (licensed lecture video) and optional `lecture-audio.wav` / `.mp3` (for low-bandwidth & offline playback)
-   - `slides/` (slide thumbnail images) and `audio/` (description audio clips)
-3. **Registering a pack in the web app:**
-   - Copy `<pack-id>/` into `web/public/packs/<pack-id>/` (using only letters, digits, underscores, or hyphens in `<pack-id>`).
-   - Add `{ "id": "<pack-id>" }` to the `"packs"` array in `web/public/packs/index.json`.
-   - Start the web app and verify media playback, caption sync, slide OCR, and uncertainty badges before publishing.
+### Option B: Local CLI & Unit Tests
+```bash
+# Lightweight unit tests (fakes only; no GPU or heavy model weights required)
+pip install -r pipeline/requirements-dev.txt
+pytest
+
+# Full pack build (requires FFmpeg, Tesseract/PaddleOCR, Piper voice, and pipeline/requirements.txt)
+python -m pipeline build path/to/lecture.mp4 \
+  --out packs_out/my-lecture \
+  --config pipeline/configs/default.yaml \
+  --title "My Accessible Lecture" \
+  --license "CC BY 4.0"
+```
+
+### Registering a Built Pack in the Web App
+1. Copy `<pack-id>/` (`manifest.json`, `captions.vtt`, `slides/`, `audio/`, optional `lecture-audio.wav`) and your licensed `video.mp4` into `web/public/packs/<pack-id>/`.
+2. Add `{ "id": "<pack-id>" }` to the `"packs"` array in `web/public/packs/index.json`.
+3. Start the web app and verify media playback, caption sync, slide OCR, and uncertainty badges before publishing.
+
+> **Honest verification status:** All 10 pipeline stages, schema validators, evaluation metrics, and TypeScript cross-checks (`web/src/test/pipeline-compat.test.ts`) are verified locally via `pytest` (`24` tests) and `Vitest` (`84` tests) using deterministic fakes. Real ML model output quality on live lecture clips and Colab T4 GPU execution must be verified on Colab by the human owner.
 
 ---
 
@@ -303,18 +339,19 @@ Full field rules and validation behavior are documented in [docs/schema.md](docs
 
 ## Evaluation Methodology
 
-LectureSight's offline evaluation design compares gap-targeted descriptions against human-annotated **gold visual-reference cues** and a heuristic baseline across four dimensions:
+The offline evaluation package in [eval/](eval/) (documented in [eval/annotate_guide.md](eval/annotate_guide.md) and [docs/pipeline.md](docs/pipeline.md)) compares gap-targeted descriptions against human-annotated **gold visual-reference cues** (`eval/gold/<clip-id>.json`), the Stage A **lexical rules-only baseline**, and a non-gap-aware **"describe-every-slide-change" control baseline**:
 
-1. **Cue detection (`detection`):** Precision, recall, and F1 against gold-annotated timestamps where a lecturer refers to unverbalized visual content.
-2. **Visual grounding (`grounding_rate`):** Share of generated descriptions supported by on-screen slide text or visual elements.
-3. **Speech-gap timing fit (`gap_fit_rate`):** Share of gap-placed descriptions whose audio duration fits cleanly inside natural speech pauses.
-4. **Question-answering proxy (`qa_proxy`):** Offline QA accuracy on visual-dependent lecture questions using transcript + descriptions versus transcript alone.
+1. **Cue detection (`detection`):** One-to-one greedy minimum-distance matching within `±2.0 s` (`eval.match_tolerance_s`), reporting raw `TP`/`FP`/`FN` counts, precision, recall, F1, and closed-form **Wilson 95% score confidence intervals** for `(1) rules_only` and `(2) rules + LLM`.
+2. **Visual grounding & verbosity (`grounding_rate`, `added_wpm`):** Verifies numeric and named-entity claims against slide OCR, transcript context, and VLM facts (`pipeline/verify.py`), and compares description words per lecture minute (`added_wpm`) against the `"describe-every-slide-change"` control baseline.
+3. **Speech-gap timing fit (`gap_fit_rate`):** Share of descriptions whose measured audio file duration fits cleanly inside padded ASR/VAD silence intervals (`placement === "gap"`).
+4. **Question-answering proxy (`qa_proxy`):** Exact multiple-choice index match (`temperature = 0`, zero LLM judge) across `(a) transcript only`, `(b) transcript + pipeline descriptions`, and `(c) transcript + slide-change control descriptions`.
 
-**Where results are reported:** This repository ships **without** an `eval/results/` directory or `web/public/packs/evidence.json` file so that no placeholder numbers are ever mistaken for real benchmarks. When an evaluation run writes `web/public/packs/evidence.json`, its validated tables and caveats are rendered on the `/evidence` route.
+**Where results are reported:** `eval/gold/` currently ships **only** with the empty template [eval/gold/EXAMPLE_TEMPLATE.json](eval/gold/EXAMPLE_TEMPLATE.json) (`"template": true`), and `python -m pipeline eval` refuses to emit `evidence.json` until real human annotations exist. No `eval/results/` files or `web/public/packs/evidence.json` are pre-populated with synthetic numbers; once you run `eval` on real annotated clips and review `eval/results/<run-id>/summary.json`, pass `--publish` to copy validated results to `web/public/packs/evidence.json` for `/evidence`.
 
 **Methodological caveats:**
-- Small gold-annotated clip sets have wide statistical uncertainty and may not generalize across disciplines or lecturing styles.
-- Automated or LLM-judged QA proxy scores measure information presence in text, **not** comprehension or learning outcomes for blind or low-vision students.
+- Small gold-annotated clip sets have wide statistical uncertainty (reported via raw counts and 95% Wilson intervals) and may not generalize across disciplines.
+- Automated multiple-choice QA proxy scores measure information presence in text, **not** comprehension or learning outcomes for blind or low-vision students.
+- The offline `"heuristic"` fallback provider (`HeuristicOfflineLLM`) is a deterministic string/OCR stub—**not** a language model—and must never be used to report LLM verification or QA benchmark metrics.
 - Offline pipeline metrics are not a human user study with blind learners.
 
 ---
@@ -327,7 +364,7 @@ LectureSight's offline evaluation design compares gap-targeted descriptions agai
 - **Semantic structure & navigation:** Landmarks (`header`, `nav`, `main`, `footer`), `"Skip to main content"` first Tab stop, single `<h1>` per route, and captioned `<table`> headers on `/evidence`.
 - **Keyboard & focus management:** `3 px` solid `:focus-visible` outlines, `44×44` px minimum primary control targets, scoped `#player-region` single-key shortcuts, modal focus trapping, and deterministic focus restoration (`FocusReturnTracker`) across Settings, Shortcuts, and Edit dialogs.
 - **Visual & motion adaptation:** Light/Dark/System high-contrast `oklch` tokens, Atkinson Hyperlegible & Lexend reading fonts, 4 caption/transcript size presets, `prefers-reduced-motion` + manual Reduce Motion override (`0.01ms`), `@media (forced-colors: active)` system-color mapping, `320 px` reflow, `200%` CSS zoom, and WCAG 1.4.12 text-spacing overrides in both English and Vietnamese.
-- **Automated test results:** `83` passing Vitest unit/component tests and `12` passing Chromium Playwright + `@axe-core/playwright` (`wcag2a`–`wcag22aa`) tests with `0` axe violations across dev and offline production servers.
+- **Automated test results:** `84` passing Vitest unit/component/pipeline-compat tests, `24` passing Python `pytest` pipeline/evaluation tests, and `12` passing Chromium Playwright + `@axe-core/playwright` (`wcag2a`–`wcag22aa`) tests with `0` axe violations across dev and offline production servers.
 
 ### Checks NOT Performed
 - Real screen-reader testing with **NVDA**, **JAWS**, **VoiceOver** (macOS/iOS), or **TalkBack** (Android).

@@ -58,11 +58,22 @@ No font binaries are vendored in this repository. Both reading typefaces are loa
 
 ---
 
-## 5. Offline Pipeline Models (External to This Repository)
+## 5. Offline Pipeline Models, Engines & Libraries (`pipeline/`, `eval/`, `notebooks/`)
 
-The offline pack-generation pipeline (Python / Google Colab) is not yet checked into this repository. The web player consumes static packs whose `manifest.json` records each description's provenance (`"ocr"`, `"vlm"`, or `"human_edit"`) and optional pre-synthesized audio clips.
+The offline pack-generation pipeline runs strictly ahead of time (locally or on free Google Colab T4 GPUs via [notebooks/build_pack_colab.ipynb](notebooks/build_pack_colab.ipynb)) and is never bundled into the web player:
 
-- **ASR, OCR, VLM/LLM, and TTS models used in offline pack generation:** *To be confirmed and documented here by the project owner (with exact model names, versions, licenses, and links) when the offline pipeline notebook/code is added to the repository.*
+| Component / Model | Default Version / Checkpoint | License | Link | Role in Offline Pipeline |
+| --- | --- | --- | --- | --- |
+| **FFmpeg / FFprobe** (system CLI) | Host / Colab `apt` binary | LGPL-2.1+ or GPL-2.0+ (build-dependent; external CLI, not linked or distributed) | https://ffmpeg.org | Audio extraction (`16 kHz` mono WAV), frame sampling, duration probing |
+| **faster-whisper** + **OpenAI Whisper `small`** | `faster-whisper==1.1.1` / `small` (~1.0 GB VRAM fp16) | MIT | https://github.com/SYSTRAN/faster-whisper · https://github.com/openai/whisper | Offline speech transcription with VAD and word timestamps |
+| **PySceneDetect** (optional cut detector) | `scenedetect==0.6.5.2` | BSD-3-Clause | https://github.com/Breakthrough/PySceneDetect | Optional video scene-cut hints fused with Pillow/NumPy block-SSIM & RGB histogram differencing |
+| **Tesseract OCR** & **pytesseract** | `pytesseract==0.3.13` | Apache-2.0 | https://github.com/tesseract-ocr/tesseract · https://github.com/madmaze/pytesseract | Default Colab slide OCR (`ocr.py`) |
+| **PaddleOCR** (optional OCR backend) | Configurable (`ocr.engine: "paddleocr"`) | Apache-2.0 | https://github.com/PaddlePaddle/PaddleOCR | Optional alternative slide OCR engine |
+| **Qwen2.5-3B-Instruct** (default local text LLM) | `Qwen/Qwen2.5-3B-Instruct` (~2.5 GB VRAM 4-bit NF4 / ~6.5 GB fp16) | License: to be verified on Hugging Face model card (Qwen Research License; swap to `Qwen/Qwen2.5-7B-Instruct` under Apache-2.0 if Apache-2.0 model weights are required) | https://huggingface.co/Qwen/Qwen2.5-3B-Instruct | Stage B gap verification, OCR-grounded description drafting, and offline QA proxy (`temperature=0.0`) |
+| **Qwen2-VL-2B-Instruct** (optional local VLM, disabled by default) | `Qwen/Qwen2-VL-2B-Instruct` (~4.5 GB VRAM fp16) | Apache-2.0 (License: to be verified on Hugging Face model card for exact revision) | https://huggingface.co/Qwen/Qwen2-VL-2B-Instruct | Optional chart/diagram visual pass when `vlm.enabled: true` |
+| **Hugging Face Transformers, Accelerate & bitsandbytes** | `transformers==4.49.0`, `accelerate==1.4.0`, `bitsandbytes==0.45.3` | Apache-2.0 (`transformers`, `accelerate`) / MIT (`bitsandbytes`) | https://github.com/huggingface/transformers | Local 4-bit / fp16 model loading on Colab T4 |
+| **Piper TTS** + **`en_US-lessac-medium`** voice | `piper-tts==1.2.0` | MIT (`piper-tts` code); voice checkpoint license: to be verified on upstream `rhasspy/piper-voices` model card | https://github.com/rhasspy/piper · https://huggingface.co/rhasspy/piper-voices | Offline neural description speech synthesis (`.wav`) |
+| **Python Core & Test Libraries** (`PyYAML`, `Pillow`, `numpy`, `jsonschema`, `httpx`, `pytest`) | Pinned in [pipeline/requirements-dev.txt](pipeline/requirements-dev.txt) | MIT / MIT-CMU / BSD-3-Clause (see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)) | https://pypi.org | Config, SSIM/thumbnail processing, JSON Schema validation, HTTP client, unit tests |
 
 ---
 
