@@ -9,10 +9,12 @@ The LectureSight offline pipeline (`pipeline/`) converts a lecture video into a 
 ```mermaid
 flowchart TD
   V["Input Lecture Video (.mp4)"] --> ING["1. ingest.py (FFmpeg / FFprobe)<br/>16 kHz mono WAV + sampled frames + duration_s"]
-  ING --> ASR["2. asr.py (faster-whisper + VAD)<br/>Word-timestamped segments + silence intervals"]
-  ASR --> VTT["vtt.py<br/>captions.vtt (readable cues, preserves math < >)"]
-  ING --> SLI["3. slides.py (Block SSIM + RGB Histogram / PySceneDetect)<br/>Settled representative frames + resized JPEG thumbnails"]
-  SLI --> OCR["4. ocr.py (PaddleOCR / Tesseract / NoOp fallback)<br/>Slide text, bounding boxes, confidences"]
+  ING --> SLI["2. slides.py (Block SSIM + RGB Histogram / PySceneDetect)<br/>Settled representative frames + resized JPEG thumbnails"]
+  SLI --> OCR["3. ocr.py (PaddleOCR / Tesseract / NoOp fallback)<br/>Slide text, bounding boxes, confidences"]
+  OCR --> TERMS["terms.py<br/>Candidate slide-OCR domain terms (acronyms, compounds, technical tokens, stoplist)"]
+  ING --> ASR["4. asr.py (faster-whisper + VAD)<br/>Optional hotwords / initial_prompt biasing (default off) + word timestamps"]
+  TERMS -. "when asr.biasing.enabled = true" .-> ASR
+  ASR --> VTT["vtt.py<br/>captions.vtt (<=2 lines, <=42 chars/line, <=17 CPS, preserves math < >)"]
   ASR --> GAPA["5a. gap_detector.py Stage A (Baseline)<br/>Configurable lexical deixis rules (deixis_patterns.yaml)"]
   OCR --> GAPA
   GAPA --> GAPB["5b. gap_detector.py Stage B (LLM Verifier)<br/>+-15s transcript + slide OCR -> strict JSON + 1 retry + uncertain fallback"]
@@ -21,9 +23,10 @@ flowchart TD
   VER --> TTS["8. tts.py (Piper TTS offline)<br/>Deterministic audio/desc_XXXX.wav + real file duration_s"]
   TTS --> PLA["9. placement.py<br/>Conflict-free silence allocation -> 'gap' vs 'pause'"]
   ASR --> PLA
-  PLA --> EXP["10. export_pack.py<br/>Positive sizes.* + JSON Schema & safeAssetPath validation"]
+  PLA --> EXP["10. export_pack.py<br/>transcript_segments + positive sizes.* + JSON Schema & safeAssetPath validation"]
   VTT --> EXP
   SLI --> EXP
+  TERMS --> EXP
   EXP --> PACK["Static Pack (<out_dir>/manifest.json)"]
 ```
 
@@ -34,15 +37,14 @@ flowchart TD
 | Stage | Module | Behavior & Key Guarantees |
 | --- | --- | --- |
 | **1. Ingest** | [pipeline/ingest.py](../pipeline/ingest.py) | Verifies `ffmpeg` and `ffprobe` on `PATH` (raising `FFmpegNotFoundError` with install instructions if missing), probes `duration_s`, extracts `16 kHz` mono PCM WAV (`pcm_s16le`), and samples frames at `ingest.frame_sample_fps` (default `1.0` fps). |
-| **2. ASR & Captions** | [pipeline/asr.py](../pipeline/asr.py), [pipeline/vtt.py](../pipeline/vtt.py) | Runs `faster-whisper` (default `small`, VAD enabled, `word_timestamps=True`, `temperature=0.0`), caches transcripts on disk by `(sha256(audio), config)`, extracts speech-free `SilenceInterval`s (`>= min_gap_silence_s`), and writes `captions.vtt` splitting long cues cleanly without stripping math `<` or `>`. |
-| **3. Slide Detection** | [pipeline/slides.py](../pipeline/slides.py) | Combines `10×10` block luminance SSIM and 3-channel RGB histogram intersection (plus optional `scenedetect` cuts), enforces `min_slide_duration_s` settle windows so fades/wipes do not double-trigger, picks the most stable post-transition frame, and writes resized JPEGs (`slides/slide_001.jpg`). |
-| **4. Slide OCR** | [pipeline/ocr.py](../pipeline/ocr.py) | Unified `OCRProvider` interface over `PaddleOCR` and `pytesseract` (`Tesseract`), returning text, bounding boxes, and mean confidence, falling back gracefully to `NoOpOCREngine` with a warning if neither binary/library is installed. |
+| **2. Slide Detection & OCR** | [pipeline/slides.py](../pipeline/slides.py), [pipeline/ocr.py](../pipeline/ocr.py), [pipeline/terms.py](../pipeline/terms.py) | Runs before ASR so slide text is available for optional ASR term biasing. Combines `10×10` block luminance SSIM and RGB histogram intersection, extracts OCR via `PaddleOCR` / `Tesseract` (`NoOpOCREngine` fallback), and extracts ranked candidate domain terms (acronyms `>=2` uppercase chars, hyphen/underscore/digit compounds, non-sentence-initial capitalized terms, technical words `>=8` chars, and repeated domain words `>=5` chars, filtered by `DEFAULT_TERM_STOPLIST` + `extra_stoplist` and capped at `max_terms: 40`). |
+| **3. ASR & D/HoH Captions** | [pipeline/asr.py](../pipeline/asr.py), [pipeline/vtt.py](../pipeline/vtt.py) | Runs `faster-whisper` (default `small`, VAD enabled, `word_timestamps=True`, `temperature=0.0`). When `asr.biasing.enabled: true` (**default `false`**), forwards slide-OCR domain terms via `WhisperModel.transcribe(hotwords=...)` (verified against `faster-whisper` via `inspect.signature`, with automatic fallback to `initial_prompt` on older builds) and keys the disk cache separately for biased vs. unbiased runs. `vtt.py` enforces Deaf/HoH readability constraints: at most **`2` lines per cue**, **`42` characters per line**, and **`17.0` characters per second (CPS)** (extending short cues into trailing speech silence up to `next_start` without overlap, bounded by `min_cue_duration_s: 1.0` and `max_cue_duration_s: 7.0`), while preserving math `<` and `>`. |
 | **5. Gap Detection** | [pipeline/gap_detector.py](../pipeline/gap_detector.py) | **Stage A (`rules_only` baseline):** Matches regex cues from [pipeline/configs/deixis_patterns.yaml](../pipeline/configs/deixis_patterns.yaml), pinpoints word timestamps, enforces `min_gap_spacing_s`, and attaches `±15 s` transcript context + active slide OCR (`slide.t <= t`). **Stage B (`rules_plus_llm`):** Queries the configured LLM for strict JSON `{needs_visual, referent_type, confidence, reason}`, validates against `LLM_VERIFIER_JSON_SCHEMA`, retries once on malformed output, and falls back to `status="uncertain"` (`needs_visual=True`) rather than silently passing or dropping. |
 | **6. Description Generation** | [pipeline/describe.py](../pipeline/describe.py) | Enforces [pipeline/prompts/describe_style.md](../pipeline/prompts/describe_style.md) (objective, present tense, spoken math, zero invented numbers) under a hard word budget `clamp(floor(silence_s * words_per_second), min_words, max_words)`. Invokes the optional VLM **only** when `vlm.enabled: true` **and** `referent_type` is `"chart"` or `"diagram"`. Assigns `priority=1` (Essential) to equations, charts, diagrams, code, and explicit formula/chart deixis; `priority=2` otherwise. |
 | **7. Grounding Verification** | [pipeline/verify.py](../pipeline/verify.py) | Extracts all numeric claims (including spoken math words `"zero"`–`"twenty"`) and named entities / acronyms / Greek symbols (`alpha`–`omega` ↔ `α`–`ω`) and checks each against `(slide_ocr_text ∪ transcript_window ∪ vlm_facts)`. Computes `grounded_score = |supported| / |checked|` (or non-stopword content overlap when `|checked| == 0`). Applies `verify.on_unsupported` (`"strip_and_mark_uncertain"`, `"mark_uncertain"`, or `"drop"`). |
 | **8. Offline TTS** | [pipeline/tts.py](../pipeline/tts.py) | Synthesizes deterministic `audio/desc_0001.wav` clips via offline **Piper TTS** (or optional `.mp3` via FFmpeg) and measures `duration_s` directly from the written audio file on disk. |
 | **9. Placement** | [pipeline/placement.py](../pipeline/placement.py) | Allocates descriptions into padded ASR/VAD free silence windows overlapping `[t - lookback_s, t + max_delay_s]`. Consumes allocated silence (`+ silence_padding_s`) so back-to-back gaps never overlap; descriptions longer than remaining silence receive `placement="pause"`. |
-| **10. Pack Export** | [pipeline/export_pack.py](../pipeline/export_pack.py) | Writes `captions.vtt`, optional `lecture-audio.wav`, optional `video.mp4` (only when `--copy-video` is passed), computes strictly positive `sizes.*` byte counts (`> 0`), and validates `manifest.json` against `PACK_MANIFEST_JSON_SCHEMA` and `is_safe_asset_path`. |
+| **10. Pack Export** | [pipeline/export_pack.py](../pipeline/export_pack.py) | Writes `captions.vtt`, backward-compatible `transcript_segments` (linking each formatted cue to its active `slide_index` and matched slide-OCR `highlighted_terms` for the web player's slide-linked transcript view), optional `lecture-audio.wav`, optional `video.mp4` (`--copy-video`), strictly positive `sizes.*` byte counts (`> 0`), and validates `manifest.json` against `PACK_MANIFEST_JSON_SCHEMA` and `is_safe_asset_path`. |
 
 ---
 
@@ -67,8 +69,8 @@ All LLM and VLM calls are cached under `cache_dir` by the SHA-256 hash of `(prov
 | --- | --- |
 | Top-level | `seed: 42`, `cache_dir: ".cache/lecturesight"`, `cache_enabled: true`, `runs_dir: "runs"` |
 | `ingest` | `sample_rate_hz: 16000`, `frame_sample_fps: 1.0`, `export_lecture_audio: true`, `lecture_audio_filename: "lecture-audio.wav"` |
-| `asr` | `model_size: "small"`, `language: "en"`, `device: "auto"`, `compute_type: "auto"`, `vad_filter: true`, `min_silence_duration_ms: 400`, `word_timestamps: true`, `min_gap_silence_s: 0.6` |
-| `vtt` | `max_cue_duration_s: 7.0`, `max_cue_chars: 84` |
+| `asr` | `model_size: "small"`, `language: "en"`, `device: "auto"`, `compute_type: "auto"`, `vad_filter: true`, `min_silence_duration_ms: 400`, `word_timestamps: true`, `min_gap_silence_s: 0.6`, `biasing: { enabled: false, mechanism: "hotwords", max_terms: 40, min_char_length: 3, max_char_length: 40, min_technical_length: 8, min_frequency: 1, min_repeat_frequency: 2, extra_stoplist: [] }` |
+| `vtt` | `max_lines_per_cue: 2`, `max_chars_per_line: 42`, `max_chars_per_second: 17.0`, `min_cue_duration_s: 1.0`, `max_cue_duration_s: 7.0`, `max_cue_chars: 84` |
 | `slides` | `backend: "auto"`, `ssim_change_threshold: 0.88`, `hist_change_threshold: 0.85`, `min_slide_duration_s: 2.0`, `settle_offset_s: 0.5`, `thumb_width: 960`, `thumb_jpeg_quality: 82`, `slides_subdir: "slides"` |
 | `ocr` | `engine: "auto"` (`paddleocr` → `tesseract` → `noop`), `lang: "en"`, `min_box_confidence: 0.35` |
 | `gap_detector` | `mode: "rules_plus_llm"` (or `"rules_only"`), `patterns_file: null` (uses `deixis_patterns.yaml`), `context_window_s: 15.0`, `min_gap_spacing_s: 3.0`, `min_verifier_confidence: 0.55` |
@@ -146,6 +148,21 @@ python -m pipeline eval \
   --run-id run_01_published \
   --publish
 ```
+
+### Step 4: Deaf/HoH Caption Accuracy Evaluation (`caption-eval`)
+To evaluate whether slide-derived ASR term biasing improves caption accuracy on real recordings without any LLM judge ([eval/caption_eval.py](../eval/caption_eval.py)):
+
+1. Record or transcribe a verbatim human `reference_transcript` (and optional `reference_terms`) in `eval/gold/<clip_id>.json`. **Target terms for term recall are taken strictly from the human reference, never from slide OCR.**
+2. Build an unbiased pack (`asr.biasing.enabled: false`, default) and a biased pack (`asr.biasing.enabled: true`), then run:
+   ```bash
+   python -m pipeline caption-eval \
+     --gold-dir eval/gold \
+     --unbiased-packs-dir packs_unbiased \
+     --biased-packs-dir packs_biased \
+     --results-dir eval/results \
+     --run-id caption_run_01
+   ```
+3. `caption-eval` refuses with exit code `2` if human `reference_transcript` entries are missing. Otherwise it writes `caption_eval_summary.json`, `caption_eval_summary.csv`, and per-clip raw counts (`substitutions`, `deletions`, `insertions`, `hits`, `n_ref_words`, `WER`, unique & occurrence reference-term recall, Wilson 95% CI, and an honest plain verdict `"improved"`, `"no_improvement"`, or `"mixed"`).
 
 ---
 

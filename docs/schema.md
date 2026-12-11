@@ -77,14 +77,21 @@ export interface PackManifest {
     thumb: string;                      // Pack-relative image path (or "" if unavailable)
     ocr_text: string;                   // Slide text extracted via OCR
   }>;
+  transcript_segments?: Array<{         // Optional per-cue slide link & highlighted slide-OCR terms
+    start: number;                      // Cue start timestamp in seconds (>= 0)
+    end: number;                        // Cue end timestamp in seconds (>= start)
+    slide_index: number | null;         // 0-based index into slides[], or null before slide 1 appears
+    highlighted_terms: string[];        // Slide-OCR domain terms appearing in this cue
+  }>;
 }
 ```
 
 ### Validation Rules
 - All asset paths (`files.video`, `files.captions`, `files.audio`, `descriptions[].audio`, `slides[].thumb`) must be strictly relative to `/packs/<id>/`. Absolute URLs, `//` URLs, `..` segments, backslashes, `?` query strings, `#` fragments, and percent-encoded paths are rejected (`safeAssetPath` in `web/src/lib/packs.ts`, mirrored verbatim by `is_safe_asset_path` in [pipeline/schemas.py](../pipeline/schemas.py)).
 - **`sizes.*` values must be strictly greater than `0` (`val > 0`):** `parseOptionalSizes` in `web/src/lib/packs.ts` logs a warning and ignores any `sizes.*` property that is `<= 0` (for example, `descriptions_audio_bytes: 0` when a pack has zero recorded description clips). [pipeline/export_pack.py](../pipeline/export_pack.py) and `PACK_MANIFEST_JSON_SCHEMA` (`exclusiveMinimum: 0`) therefore omit `0`-byte keys automatically and omit `sizes` completely when empty.
-- Invalid optional fields (`files.audio`, individual `sizes.*` properties) are ignored individually with a console warning rather than failing the pack.
-- Malformed entries in `descriptions` or `slides` are skipped individually and reported via an accessible notice showing the skipped count.
+- **`transcript_segments` is backward-compatible and optional:** Manifests without `transcript_segments` (such as `demo-mock/manifest.json`) remain valid unchanged; the player falls back to `activeSlideIndex(slides, cue.start)` for slide thumbnails and renders plain unhighlighted transcript cues. If `slides` were unsorted in a hand-authored manifest, `parseManifest` remaps `slide_index` to the chronologically sorted `slides` index and resets out-of-range `slide_index` values to `null` with a warning rather than failing the pack.
+- Invalid optional fields (`files.audio`, individual `sizes.*` properties, non-array `transcript_segments`) are ignored individually with a console warning rather than failing the pack.
+- Malformed entries in `descriptions`, `slides`, or `transcript_segments` are skipped individually and reported via an accessible notice showing the skipped count.
 
 ---
 

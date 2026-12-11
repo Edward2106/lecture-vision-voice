@@ -57,7 +57,8 @@ Commercial and assistive AI tools already exist that describe an entire screen o
 - **Explicit Uncertainty Labels:** Descriptions marked `"uncertain"` render a visible **Uncertain** badge and prepend **"Possibly:"** when spoken so lower-confidence AI drafts are never presented as ground truth.
 - **Multi-Tier Local Fallback:** When a description has no recorded audio clip (or has been edited locally), LectureSight falls back to an **on-device** browser speech voice (`voice.localService === true`), and degrades to polite text announcements if no local OS voice exists or autoplay is blocked.
 - **Scoped Keyboard Shortcuts:** `Space` / `K` (play/pause), `J` / `L` (±10 s seek), `M` (mute), `C` (captions), `D` (descriptions on/off), and `?` (shortcuts help)—active strictly while focus is inside the player region (WCAG 2.1.4).
-- **Synchronized Panels & Local Editing:** WebVTT **Transcript** (preserving math inequalities such as `0 < x` and `x > 1` with click-to-seek and `aria-current`), **Description log** (with browser-local editing and **Download descriptions (JSON)** export), and **Slides** (thumbnails + OCR text).
+- **Synchronized Panels, Slide-Linked Transcript & Local Editing:** WebVTT **Transcript** (preserving math inequalities such as `0 < x` and `x > 1` with click-to-seek, `aria-current`, optional per-segment slide thumbnails, and high-contrast `<mark>` highlighting of slide-OCR domain terms for Deaf and hard-of-hearing learners), **Description log** (with browser-local editing and **Download descriptions (JSON)** export), and **Slides** (thumbnails + OCR text).
+- **Deaf/HoH Caption Readability & Optional Slide-OCR Term Biasing (Offline Pipeline):** Caps generated WebVTT cues at `2` lines, `42` characters per line, and `17.0` characters per second, with switchable slide-derived `faster-whisper` term biasing (`asr.biasing.enabled`, default `false`) and deterministic WER + reference-term recall evaluation (`eval/caption_eval.py`).
 - **Accessible Display & Audio Settings:** Versioned settings dialog controlling description mode, detail level, fallback voice speed, caption/transcript text size, reading font (**Atkinson Hyperlegible**, **Lexend**, or **System**), color theme (**Light**, **Dark**, **System**), **Reduce motion**, **Low-bandwidth mode**, and UI language, applied before first paint to prevent visual flash.
 - **Low-Bandwidth Audio-Only Mode:** Plays an optional audio-only lecture file (`files.audio`) and synchronizes slide text while suppressing all video HTTP probes and downloads, displaying estimated byte savings when `sizes` metadata is provided.
 - **Bilingual Interface:** Complete typed **English (`en`)** and **Vietnamese (`vi`)** UI localization (while keeping lecture media in its original source language).
@@ -146,9 +147,9 @@ lecture-vision-voice/
 │   │   ├── context/             # SettingsContext provider
 │   │   ├── hooks/               # useDescriptionEngine, useAnnouncer
 │   │   ├── i18n/                # Typed English (en.json) and Vietnamese (vi.json) dictionaries
-│   │   ├── lib/                 # packs, scheduler, settings, storage, vtt, low-bandwidth, offline, evidence
+│   │   ├── lib/                 # packs, scheduler, settings, storage, vtt, transcript-links, low-bandwidth, offline, evidence
 │   │   ├── routes/              # /, /watch/$id, /evidence, /about, __root.tsx
-│   │   ├── test/                # 14 Vitest unit, integration, axe-core & Python-compat suites (84 tests)
+│   │   ├── test/                # 14 Vitest unit, integration, axe-core & Python-compat suites (86 tests)
 │   │   └── types/               # PackManifest TypeScript definitions
 │   ├── e2e/                     # Development Chromium E2E & WCAG 2.2 AA playback suite
 │   └── e2e-production/          # Production Nitro offline PWA & multilingual accessibility matrix
@@ -158,7 +159,7 @@ lecture-vision-voice/
 │   ├── requirements-dev.txt     # Lightweight local development & pytest dependencies (no GPU weights)
 │   ├── configs/                 # default.yaml and deixis_patterns.yaml
 │   ├── prompts/                 # describe_style.md audio-description style rules
-│   ├── ingest.py, asr.py, vtt.py, slides.py, ocr.py
+│   ├── ingest.py, asr.py, vtt.py, slides.py, ocr.py, terms.py
 │   ├── gap_detector.py, llm.py, describe.py, verify.py
 │   └── tts.py, placement.py, export_pack.py, orchestrator.py, cli.py, strip_notebook.py
 │
@@ -169,9 +170,9 @@ lecture-vision-voice/
 │   ├── annotate_guide.md        # Human gold annotation schema & instructions
 │   ├── annotate_helper.py       # Timestamped WebVTT cue lister & skeleton initializer
 │   ├── gold/EXAMPLE_TEMPLATE.json # Empty template (refuses eval until real gold files are added)
-│   └── gold_validator.py, metrics.py, baselines.py, qa_proxy.py, runner.py
+│   └── gold_validator.py, metrics.py, baselines.py, qa_proxy.py, runner.py, caption_eval.py
 │
-├── tests/                       # Python pytest suite (24 unit/integration tests using deterministic fakes)
+├── tests/                       # Python pytest suite (30 unit/integration tests using deterministic fakes)
 │
 └── docs/                        # Architecture, pipeline, schemas, accessibility, limitations & reports
     ├── architecture.md
@@ -186,7 +187,8 @@ lecture-vision-voice/
     ├── phase3-progress.md
     ├── CLEANUP_PLAN.md
     ├── CLEANUP_REPORT.md
-    └── PIPELINE_REPORT.md
+    ├── PIPELINE_REPORT.md
+    └── CAPTIONS_REPORT.md
 ```
 
 ---
@@ -210,7 +212,7 @@ bun install --frozen-lockfile
 # Start development server
 bun run dev
 
-# Run unit & component tests (83 tests) and TypeScript typecheck
+# Run unit & component tests (86 tests) and TypeScript typecheck
 bunx vitest run
 bunx tsc --noEmit
 
@@ -279,7 +281,7 @@ python -m pipeline build path/to/lecture.mp4 \
 2. Add `{ "id": "<pack-id>" }` to the `"packs"` array in `web/public/packs/index.json`.
 3. Start the web app and verify media playback, caption sync, slide OCR, and uncertainty badges before publishing.
 
-> **Honest verification status:** All 10 pipeline stages, schema validators, evaluation metrics, and TypeScript cross-checks (`web/src/test/pipeline-compat.test.ts`) are verified locally via `pytest` (`24` tests) and `Vitest` (`84` tests) using deterministic fakes. Real ML model output quality on live lecture clips and Colab T4 GPU execution must be verified on Colab by the human owner.
+> **Honest verification status:** All pipeline stages, slide-OCR term biasing, 2-line/17-CPS caption formatting, schema validators, evaluation metrics (including deterministic WER & reference-term recall), and TypeScript cross-checks (`web/src/test/pipeline-compat.test.ts`) are verified locally via `pytest` (`30` tests) and `Vitest` (`86` tests) using deterministic fakes. Real ML model output quality on live lecture clips (including whether slide-OCR term biasing improves or fails to improve real `faster-whisper` WER / term recall) and Colab T4 GPU execution must be measured on Colab by the human owner.
 
 ---
 
@@ -310,7 +312,12 @@ Full field rules and validation behavior are documented in [docs/schema.md](docs
     grounded_score: number,               // 0..1; never displayed as measured accuracy
     confidence_label: "high" | "uncertain"
   }>,
-  slides: Array<{ t: number, thumb: string, ocr_text: string }>
+  slides: Array<{ t: number, thumb: string, ocr_text: string }>,
+  transcript_segments?: Array<{           // optional per-cue slide link & highlighted slide-OCR terms
+    start: number, end: number,
+    slide_index: number | null,
+    highlighted_terms: string[]
+  }>
 }
 ```
 
@@ -345,6 +352,7 @@ The offline evaluation package in [eval/](eval/) (documented in [eval/annotate_g
 2. **Visual grounding & verbosity (`grounding_rate`, `added_wpm`):** Verifies numeric and named-entity claims against slide OCR, transcript context, and VLM facts (`pipeline/verify.py`), and compares description words per lecture minute (`added_wpm`) against the `"describe-every-slide-change"` control baseline.
 3. **Speech-gap timing fit (`gap_fit_rate`):** Share of descriptions whose measured audio file duration fits cleanly inside padded ASR/VAD silence intervals (`placement === "gap"`).
 4. **Question-answering proxy (`qa_proxy`):** Exact multiple-choice index match (`temperature = 0`, zero LLM judge) across `(a) transcript only`, `(b) transcript + pipeline descriptions`, and `(c) transcript + slide-change control descriptions`.
+5. **Deaf/HoH caption accuracy (`eval/caption_eval.py`):** Exact word-level Levenshtein **WER** (`(S + D + I) / N_ref`) and **domain term recall** (where evaluated terms come strictly from human `reference_transcript` / `reference_terms` in `eval/gold/`, never from slide OCR), paired with and without slide-OCR biasing (`python -m pipeline caption-eval`), with zero LLM judge and plain reporting when biasing shows no improvement.
 
 **Where results are reported:** `eval/gold/` currently ships **only** with the empty template [eval/gold/EXAMPLE_TEMPLATE.json](eval/gold/EXAMPLE_TEMPLATE.json) (`"template": true`), and `python -m pipeline eval` refuses to emit `evidence.json` until real human annotations exist. No `eval/results/` files or `web/public/packs/evidence.json` are pre-populated with synthetic numbers; once you run `eval` on real annotated clips and review `eval/results/<run-id>/summary.json`, pass `--publish` to copy validated results to `web/public/packs/evidence.json` for `/evidence`.
 
@@ -364,7 +372,7 @@ The offline evaluation package in [eval/](eval/) (documented in [eval/annotate_g
 - **Semantic structure & navigation:** Landmarks (`header`, `nav`, `main`, `footer`), `"Skip to main content"` first Tab stop, single `<h1>` per route, and captioned `<table`> headers on `/evidence`.
 - **Keyboard & focus management:** `3 px` solid `:focus-visible` outlines, `44×44` px minimum primary control targets, scoped `#player-region` single-key shortcuts, modal focus trapping, and deterministic focus restoration (`FocusReturnTracker`) across Settings, Shortcuts, and Edit dialogs.
 - **Visual & motion adaptation:** Light/Dark/System high-contrast `oklch` tokens, Atkinson Hyperlegible & Lexend reading fonts, 4 caption/transcript size presets, `prefers-reduced-motion` + manual Reduce Motion override (`0.01ms`), `@media (forced-colors: active)` system-color mapping, `320 px` reflow, `200%` CSS zoom, and WCAG 1.4.12 text-spacing overrides in both English and Vietnamese.
-- **Automated test results:** `84` passing Vitest unit/component/pipeline-compat tests, `24` passing Python `pytest` pipeline/evaluation tests, and `12` passing Chromium Playwright + `@axe-core/playwright` (`wcag2a`–`wcag22aa`) tests with `0` axe violations across dev and offline production servers.
+- **Automated test results:** `86` passing Vitest unit/component/pipeline-compat tests, `30` passing Python `pytest` pipeline/evaluation tests, and `12` passing Chromium Playwright + `@axe-core/playwright` (`wcag2a`–`wcag22aa`) tests with `0` axe violations across dev and offline production servers.
 
 ### Checks NOT Performed
 - Real screen-reader testing with **NVDA**, **JAWS**, **VoiceOver** (macOS/iOS), or **TalkBack** (Android).
