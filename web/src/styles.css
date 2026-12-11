@@ -209,6 +209,16 @@ html[data-reduce-motion="true"] *::after {
 }
 
 .cue[aria-current="true"] { outline: 3px solid currentColor; outline-offset: -3px; font-weight: 700; }
+.transcript-term {
+  background-color: var(--warning);
+  color: var(--warning-foreground);
+  border-radius: 0.2rem;
+  padding: 0.05em 0.22em;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.16em;
+}
 .caption-sized { font-size: var(--caption-font-size, 1rem); line-height: var(--caption-line-height, 1.65); }
 html[data-caption-size="large"] .caption-sized,
 html[data-caption-size="xlarge"] .caption-sized,
@@ -217,6 +227,11 @@ html[data-caption-size="xlarge"] .caption-sized,
 video::cue { font-size: var(--caption-font-size, 1rem); line-height: var(--caption-line-height, 1.65); }
 @media (forced-colors: active) {
   .cue[aria-current="true"] { outline-color: Highlight; }
+  .transcript-term {
+    background-color: Mark;
+    color: MarkText;
+    border: 1px solid CanvasText;
+  }
 }
 
 @media (forced-colors: active) {

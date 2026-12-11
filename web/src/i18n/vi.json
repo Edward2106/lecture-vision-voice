@@ -113,6 +113,8 @@
   "player.tab.log": "Nhật ký mô tả",
   "player.tab.slides": "Trang chiếu",
   "player.largeTextCheckbox": "Chữ lớn và giãn dòng rộng",
+  "player.slideLinkedCheckbox": "Hình thu nhỏ trang chiếu và thuật ngữ chính",
+  "player.transcriptSlideBadge": "Trang chiếu {index}",
   "player.loadingCaptions": "Đang tải phụ đề…",
   "player.transcriptUnavailableTitle": "Không có bản chép lời",
   "player.captionsMissing": "Không tìm thấy tệp phụ đề tại {url}.",

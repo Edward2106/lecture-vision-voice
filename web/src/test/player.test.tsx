@@ -267,4 +267,86 @@ describe("Player component (src/components/Player.tsx)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pause" }));
     expect(pauseSpy).toHaveBeenCalled();
   });
+
+  it("renders slide-linked transcript thumbnails, highlighted slide-OCR terms, toggle control, and click-to-seek without external network requests", async () => {
+    const requestedUrls: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      requestedUrls.push(url);
+      if (init?.method === "HEAD" && url.endsWith("/video.mp4")) {
+        return new Response(null, { status: 200, headers: { "content-type": "video/mp4" } });
+      }
+      if (url.endsWith("/captions.vtt")) {
+        return new Response(
+          [
+            "WEBVTT",
+            "",
+            "00:00.000 --> 00:06.000",
+            "Before the first slide appears.",
+            "",
+            "00:10.000 --> 00:22.000",
+            "Under Gauss-Markov assumptions, OLS handles heteroscedasticity.",
+          ].join("\n"),
+          { status: 200, headers: { "content-type": "text/vtt" } },
+        );
+      }
+      return new Response("Not found", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const linkedManifest: PackManifest = {
+      ...manifest,
+      slides: [
+        {
+          t: 8,
+          thumb: "slides/s1.svg",
+          ocr_text: "Gauss-Markov Theorem: OLS and heteroscedasticity",
+        },
+      ],
+      transcript_segments: [
+        { start: 0, end: 6, slide_index: null, highlighted_terms: [] },
+        {
+          start: 10,
+          end: 22,
+          slide_index: 0,
+          highlighted_terms: ["Gauss-Markov", "OLS", "heteroscedasticity"],
+        },
+      ],
+    };
+
+    const { container } = render(<Player id="test-pack" manifest={linkedManifest} />);
+    const video = (await screen.findByLabelText("Video: Test Lecture")) as HTMLVideoElement;
+    Object.defineProperty(video, "duration", { configurable: true, value: 120 });
+    fireEvent.loadedMetadata(video);
+
+    const cue2 = await screen.findByRole("button", {
+      name: /0:10 Under Gauss-Markov assumptions, OLS handles heteroscedasticity\./i,
+    });
+    expect(cue2).toBeInTheDocument();
+
+    // Verify highlighted <mark> terms and slide thumbnail + badge on cue 2 (and none on cue 1 before t=8s).
+    const marks = Array.from(container.querySelectorAll("mark.transcript-term")).map((el) => el.textContent);
+    expect(marks).toEqual(["Gauss-Markov", "OLS", "heteroscedasticity"]);
+    expect(screen.getByText("Slide 1")).toBeInTheDocument();
+
+    const thumbImgs = container.querySelectorAll('img[src="/packs/test-pack/slides/s1.svg"]');
+    expect(thumbImgs.length).toBe(1);
+
+    // Clicking the thumbnail seeks to the segment timestamp (10s).
+    fireEvent.click(thumbImgs[0]!);
+    expect(video.currentTime).toBe(10);
+
+    // Toggling "Slide thumbnails and key terms" off hides thumbnails, slide badges, and <mark> highlights.
+    const toggle = screen.getByRole("checkbox", { name: "Slide thumbnails and key terms" });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
+    expect(container.querySelectorAll("mark.transcript-term")).toHaveLength(0);
+    expect(screen.queryByText("Slide 1")).not.toBeInTheDocument();
+
+    // Toggling back on restores them cleanly with zero external network calls.
+    fireEvent.click(toggle);
+    expect(container.querySelectorAll("mark.transcript-term")).toHaveLength(3);
+    expect(requestedUrls.every((u) => u.startsWith("/packs/test-pack/"))).toBe(true);
+  });
 });

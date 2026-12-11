@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ErrorNotice, StatusNotice } from "@/components/Notices";
@@ -13,6 +13,7 @@ import {
   MAX_EDIT_LENGTH, buildExport, effectiveDescriptions, loadEdits, saveEdits,
   type DescriptionSettings, type EffectiveDescription,
 } from "@/lib/storage";
+import { resolveCueSlideLink, splitTextWithHighlights } from "@/lib/transcript-links";
 import { activeCueIndex, parseVtt, type Cue } from "@/lib/vtt";
 import type { PackManifest } from "@/types/pack";
 
@@ -59,6 +60,7 @@ export function Player({
   const [captionsErrorKind, setCaptionsErrorKind] = useState<CaptionsErrorKind>(null);
   const [captionsOn, setCaptionsOn] = useState(true);
   const [announceSlides, setAnnounceSlides] = useState(false);
+  const [slideLinked, setSlideLinked] = useState(true);
 
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(lecture.duration_s);
@@ -804,15 +806,28 @@ export function Player({
             </TabsList>
 
             <TabsContent value="transcript">
-              <label className="mb-2 inline-flex min-h-11 items-center gap-2">
-                <input
-                  type="checkbox"
-                  className="size-5"
-                  checked={large}
-                  onChange={(e) => setLargeText(e.target.checked)}
-                />
-                {t("player.largeTextCheckbox")}
-              </label>
+              <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1">
+                <label className="inline-flex min-h-11 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    className="size-5"
+                    checked={large}
+                    onChange={(e) => setLargeText(e.target.checked)}
+                  />
+                  {t("player.largeTextCheckbox")}
+                </label>
+                {(slides.length > 0 || (manifest.transcript_segments?.length ?? 0) > 0) && (
+                  <label className="inline-flex min-h-11 items-center gap-2">
+                    <input
+                      type="checkbox"
+                      className="size-5"
+                      checked={slideLinked}
+                      onChange={(e) => setSlideLinked(e.target.checked)}
+                    />
+                    {t("player.slideLinkedCheckbox")}
+                  </label>
+                )}
+              </div>
               {cues === null ? (
                 <StatusNotice>{t("player.loadingCaptions")}</StatusNotice>
               ) : captionsError ? (
@@ -822,20 +837,75 @@ export function Player({
               ) : cues.length === 0 ? (
                 <p>{t("player.noCues")}</p>
               ) : (
-                <ol className={`caption-sized max-h-[32rem] space-y-1 overflow-y-auto ${large ? "transcript-large" : ""}`}>
-                  {cues.map((c, i) => (
-                    <li key={`${c.start}-${i}`}>
-                      <button
-                        type="button"
-                        className="cue min-h-11 w-full rounded-md p-2 text-left"
-                        aria-current={i === cueIdx ? "true" : undefined}
-                        disabled={!mediaOk}
-                        onClick={() => seek(c.start)}
+                <ol className={`caption-sized max-h-[32rem] space-y-1.5 overflow-y-auto ${large ? "transcript-large" : ""}`}>
+                  {cues.map((c, i) => {
+                    const link = slideLinked
+                      ? resolveCueSlideLink(c, i, slides, manifest.transcript_segments)
+                      : null;
+                    const textParts =
+                      link && link.highlightedTerms.length > 0
+                        ? splitTextWithHighlights(c.text, link.highlightedTerms)
+                        : null;
+                    const hasLinkedSlide = link !== null && link.slideIndex !== null;
+
+                    return (
+                      <li
+                        key={`${c.start}-${i}`}
+                        className={
+                          hasLinkedSlide
+                            ? "flex items-start gap-2 rounded-md border border-border/60 p-1.5"
+                            : undefined
+                        }
                       >
-                        <span className="font-bold tabular-nums">{formatTime(c.start)}</span> {c.text}
-                      </button>
-                    </li>
-                  ))}
+                        {hasLinkedSlide && link.slideIndex !== null && (
+                          <div className="w-20 shrink-0 space-y-1 pt-1">
+                            {link.slide?.thumb && (
+                              <img
+                                src={packUrl(id, link.slide.thumb)}
+                                onError={(e) => {
+                                  e.currentTarget.hidden = true;
+                                }}
+                                alt=""
+                                aria-hidden="true"
+                                loading="lazy"
+                                onClick={() => {
+                                  if (mediaOk) seek(c.start);
+                                }}
+                                className={`w-full rounded-sm border border-border ${mediaOk ? "cursor-pointer" : ""}`}
+                              />
+                            )}
+                            <span className="block text-xs font-bold text-muted-foreground">
+                              {t("player.transcriptSlideBadge", { index: link.slideIndex + 1 })}
+                            </span>
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          className="cue min-h-11 min-w-0 flex-1 rounded-md p-2 text-left"
+                          aria-current={i === cueIdx ? "true" : undefined}
+                          disabled={!mediaOk}
+                          onClick={() => seek(c.start)}
+                        >
+                          <span className="font-bold tabular-nums">{formatTime(c.start)}</span>{" "}
+                          {textParts
+                            ? textParts.map((part, pIdx) =>
+                                part.highlighted ? (
+                                  <mark
+                                    key={pIdx}
+                                    className="transcript-term"
+                                    style={{ display: "inline" }}
+                                  >
+                                    {part.text}
+                                  </mark>
+                                ) : (
+                                  <Fragment key={pIdx}>{part.text}</Fragment>
+                                ),
+                              )
+                            : c.text}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ol>
               )}
             </TabsContent>

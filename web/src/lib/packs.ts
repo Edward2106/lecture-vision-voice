@@ -1,4 +1,12 @@
-import type { Description, PackFiles, PackIndex, PackManifest, PackSizes, Slide } from "@/types/pack";
+import type {
+  Description,
+  PackFiles,
+  PackIndex,
+  PackManifest,
+  PackSizes,
+  Slide,
+  TranscriptSegmentMeta,
+} from "@/types/pack";
 
 export type LoadResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -94,9 +102,68 @@ function parseOptionalSizes(raw: unknown): PackSizes | undefined {
   return hasAny ? out : undefined;
 }
 
+function parseOptionalTranscriptSegments(
+  raw: unknown,
+  slideIndexRemap: ReadonlyMap<number, number>,
+): { segments: TranscriptSegmentMeta[] | undefined; skipped: number } {
+  if (raw === undefined || raw === null) return { segments: undefined, skipped: 0 };
+  if (!Array.isArray(raw)) {
+    safeWarn("Ignored invalid 'transcript_segments': expected an array.");
+    return { segments: undefined, skipped: 0 };
+  }
+
+  const out: TranscriptSegmentMeta[] = [];
+  let skipped = 0;
+  for (const item of raw) {
+    if (!isObj(item)) {
+      skipped += 1;
+      continue;
+    }
+    const start = item["start"];
+    const end = item["end"];
+    if (!isNum(start) || start < 0 || !isNum(end) || end < start) {
+      skipped += 1;
+      continue;
+    }
+
+    let slideIndex: number | null = null;
+    const rawSlideIdx = item["slide_index"];
+    if (rawSlideIdx !== null && rawSlideIdx !== undefined) {
+      if (
+        typeof rawSlideIdx === "number" &&
+        Number.isInteger(rawSlideIdx) &&
+        slideIndexRemap.has(rawSlideIdx)
+      ) {
+        slideIndex = slideIndexRemap.get(rawSlideIdx) ?? null;
+      } else {
+        safeWarn("Ignored out-of-range 'transcript_segments[].slide_index': reset to null.");
+      }
+    }
+
+    let highlightedTerms: string[] = [];
+    const rawTerms = item["highlighted_terms"];
+    if (Array.isArray(rawTerms)) {
+      highlightedTerms = rawTerms
+        .filter((t): t is string => isStr(t) && t.trim().length > 0)
+        .map((t) => t.trim());
+    } else if (rawTerms !== undefined) {
+      safeWarn("Ignored invalid 'transcript_segments[].highlighted_terms': expected string array.");
+    }
+
+    out.push({
+      start,
+      end,
+      slide_index: slideIndex,
+      highlighted_terms: highlightedTerms,
+    });
+  }
+
+  return { segments: out, skipped };
+}
+
 export interface ParsedPack {
   manifest: PackManifest;
-  /** Count of description/slide entries dropped because they were malformed. */
+  /** Count of description/slide/transcript_segment entries dropped because they were malformed. */
   skipped: number;
 }
 
@@ -127,10 +194,24 @@ export function parseManifest(raw: unknown): LoadResult<ParsedPack> {
   const rawDesc = Array.isArray(raw["descriptions"]) ? raw["descriptions"] : [];
   const rawSlides = Array.isArray(raw["slides"]) ? raw["slides"] : [];
   const descriptions = rawDesc.map(parseDescription).filter((d): d is Description => d !== null);
-  const slides = rawSlides
-    .map(parseSlide)
-    .filter((s): s is Slide => s !== null)
-    .sort((a, b) => a.t - b.t);
+
+  const indexedSlides: Array<{ origIdx: number; slide: Slide }> = [];
+  rawSlides.forEach((rawSlide, origIdx) => {
+    const parsedSlide = parseSlide(rawSlide);
+    if (parsedSlide !== null) {
+      indexedSlides.push({ origIdx, slide: parsedSlide });
+    }
+  });
+  indexedSlides.sort((a, b) => a.slide.t - b.slide.t);
+
+  const slideIndexRemap = new Map<number, number>();
+  indexedSlides.forEach((entry, sortedIdx) => {
+    slideIndexRemap.set(entry.origIdx, sortedIdx);
+  });
+  const slides = indexedSlides.map((entry) => entry.slide);
+
+  const { segments: transcriptSegments, skipped: skippedSegments } =
+    parseOptionalTranscriptSegments(raw["transcript_segments"], slideIndexRemap);
 
   for (const d of descriptions) if (d.audio === files.video) d.audio = null;
   for (const slide of slides) if (slide.thumb === files.video) slide.thumb = "";
@@ -143,8 +224,10 @@ export function parseManifest(raw: unknown): LoadResult<ParsedPack> {
         ...(sizes ? { sizes } : {}),
         descriptions,
         slides,
+        ...(transcriptSegments !== undefined ? { transcript_segments: transcriptSegments } : {}),
       },
-      skipped: rawDesc.length - descriptions.length + (rawSlides.length - slides.length),
+      skipped:
+        rawDesc.length - descriptions.length + (rawSlides.length - slides.length) + skippedSegments,
     },
   };
 }

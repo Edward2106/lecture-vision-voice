@@ -61,6 +61,10 @@ const sampleManifest: PackManifest = {
   slides: [
     { t: 10, thumb: "slides/s1.svg", ocr_text: "Linear Regression — Fitting a line to data" },
   ],
+  transcript_segments: [
+    { start: 0, end: 12, slide_index: null, highlighted_terms: [] },
+    { start: 12, end: 35, slide_index: 0, highlighted_terms: ["scatter"] },
+  ],
 };
 
 const SAMPLE_VTT = [

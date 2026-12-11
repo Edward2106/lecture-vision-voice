@@ -80,11 +80,11 @@ ingested = IngestResult(
 )
 
 class FakeASR:
-    def transcribe(self, audio_path, duration_s=None):
+    def transcribe(self, audio_path, duration_s=None, *, bias_terms=None):
         segs = [
             TranscriptSegment(
                 id=0, start=1.0, end=3.5,
-                text="TEST FIXTURE: as you can see in 0 < x and x > 1 on this equation.",
+                text="TEST FIXTURE: as you can see in 0 < x and x > 1 on this OLS equation.",
                 words=[
                     WordTimestamp("TEST", 1.0, 1.3),
                     WordTimestamp("FIXTURE:", 1.3, 1.6),
@@ -96,9 +96,10 @@ class FakeASR:
                     WordTimestamp("0 < x", 2.6, 2.9),
                     WordTimestamp("and", 2.9, 3.0),
                     WordTimestamp("x > 1", 3.0, 3.2),
-                    WordTimestamp("on", 3.2, 3.3),
-                    WordTimestamp("this", 3.3, 3.4),
-                    WordTimestamp("equation.", 3.4, 3.5),
+                    WordTimestamp("on", 3.2, 3.28),
+                    WordTimestamp("this", 3.28, 3.35),
+                    WordTimestamp("OLS", 3.35, 3.42),
+                    WordTimestamp("equation.", 3.42, 3.5),
                 ],
             )
         ]
@@ -107,7 +108,7 @@ class FakeASR:
 class FakeOCR:
     engine_name = "fake"
     def extract_slide_ocr(self, slide: SlideFrame) -> SlideOCR:
-        return SlideOCR(slide.index, slide.t, "Domain: 0 < x and y = β0 + β1 x", [OCRBox("y = β0 + β1 x", (0,0,10,10), 0.99)], 0.99, "fake")
+        return SlideOCR(slide.index, slide.t, "OLS Domain: 0 < x and y = β0 + β1 x", [OCRBox("y = β0 + β1 x", (0,0,10,10), 0.99)], 0.99, "fake")
 
 class FakeLLM:
     provider_id = "fake"
@@ -192,6 +193,10 @@ eval_res = run_evaluation(
     expect(manifest.descriptions).toHaveLength(1);
     expect(manifest.descriptions[0]?.placement).toBe("gap");
     expect(manifest.slides).toHaveLength(1);
+    expect(manifest.transcript_segments).toBeDefined();
+    expect(manifest.transcript_segments).toHaveLength(1);
+    expect(manifest.transcript_segments?.[0]?.slide_index).toBe(0);
+    expect(manifest.transcript_segments?.[0]?.highlighted_terms).toContain("OLS");
 
     // WebVTT parser check (preserving 0 < x and x > 1)
     const vttText = readFileSync(path.join(packDir, "captions.vtt"), "utf8");

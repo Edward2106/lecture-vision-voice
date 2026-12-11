@@ -113,6 +113,8 @@
   "player.tab.log": "Description log",
   "player.tab.slides": "Slides",
   "player.largeTextCheckbox": "Large text and spacing",
+  "player.slideLinkedCheckbox": "Slide thumbnails and key terms",
+  "player.transcriptSlideBadge": "Slide {index}",
   "player.loadingCaptions": "Loading captions…",
   "player.transcriptUnavailableTitle": "Transcript not available",
   "player.captionsMissing": "No captions were found at {url}.",

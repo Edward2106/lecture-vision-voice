@@ -46,12 +46,21 @@ export interface Slide {
   ocr_text: string;
 }
 
+export interface TranscriptSegmentMeta {
+  start: number;
+  end: number;
+  slide_index: number | null;
+  highlighted_terms: string[];
+}
+
 export interface PackManifest {
   lecture: LectureMeta;
   files: PackFiles;
   sizes?: PackSizes;
   descriptions: Description[];
   slides: Slide[];
+  /** Optional offline-linked slide index and highlighted slide-OCR terms per caption cue. */
+  transcript_segments?: TranscriptSegmentMeta[];
 }
 
 export interface PackIndexEntry {
