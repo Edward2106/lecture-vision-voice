@@ -1,5 +1,6 @@
 """Static LectureSight pack exporter (`manifest.json`, `captions.vtt`, `audio/`, `slides/`,
-optional `lecture-audio.wav`, optional `video.mp4` copy) with strict JSON Schema validation.
+optional `lecture-audio.wav`, optional `video.mp4` copy, and optional slide-linked
+`transcript_segments`) with strict JSON Schema validation.
 """
 
 from __future__ import annotations
@@ -22,9 +23,56 @@ from pipeline.schemas import (
     SlideFrame,
     SlideOCR,
     TranscriptSegment,
+    TranscriptSegmentEntry,
     validate_pack_manifest,
 )
-from pipeline.vtt import write_vtt
+from pipeline.terms import TermBiasConfig, extract_domain_terms_from_texts, find_terms_in_segment
+from pipeline.vtt import FormattedCue, format_caption_cues, write_vtt
+
+
+def _active_sorted_slide_index(sorted_slides: Sequence[SlideEntry], t: float) -> int | None:
+    best_idx: int | None = None
+    best_t = float("-inf")
+    for idx, s in enumerate(sorted_slides):
+        if s.t <= t and s.t >= best_t:
+            best_t = s.t
+            best_idx = idx
+    return best_idx
+
+
+def build_transcript_segment_entries(
+    cues: Sequence[FormattedCue],
+    sorted_slides: Sequence[SlideEntry],
+    term_config: TermBiasConfig | None = None,
+) -> list[TranscriptSegmentEntry]:
+    """Links each formatted WebVTT cue to its active slide index (`0..len(slides)-1` or `None`)
+    and identifies slide-OCR domain terms appearing in that cue for UI highlighting.
+    """
+    all_slide_terms = extract_domain_terms_from_texts(
+        [s.ocr_text for s in sorted_slides], config=term_config
+    )
+    per_slide_terms: list[list[str]] = [
+        extract_domain_terms_from_texts([s.ocr_text], config=term_config) for s in sorted_slides
+    ]
+
+    entries: list[TranscriptSegmentEntry] = []
+    for cue in cues:
+        s_idx = _active_sorted_slide_index(sorted_slides, cue.start)
+        # Prefer terms from the active slide, unioned with global slide deck terms
+        candidate_pool: list[str] = []
+        if s_idx is not None and 0 <= s_idx < len(per_slide_terms):
+            candidate_pool.extend(per_slide_terms[s_idx])
+        candidate_pool.extend(all_slide_terms)
+        highlighted = find_terms_in_segment(cue.text, candidate_pool)
+        entries.append(
+            TranscriptSegmentEntry(
+                start=cue.start,
+                end=cue.end,
+                slide_index=s_idx,
+                highlighted_terms=highlighted,
+            )
+        )
+    return entries
 
 
 def compute_real_pack_sizes(
@@ -40,7 +88,11 @@ def compute_real_pack_sizes(
     video_bytes: int | None = None
     if copied_video.is_file() and copied_video.stat().st_size > 0:
         video_bytes = copied_video.stat().st_size
-    elif source_video_path is not None and source_video_path.is_file() and source_video_path.stat().st_size > 0:
+    elif (
+        source_video_path is not None
+        and source_video_path.is_file()
+        and source_video_path.stat().st_size > 0
+    ):
         video_bytes = source_video_path.stat().st_size
 
     audio_bytes: int | None = None
@@ -89,6 +141,7 @@ def export_pack(
     vtt_config: VTTConfig | None = None,
     copy_video_override: bool | None = None,
     mock: bool = False,
+    term_bias_config: TermBiasConfig | None = None,
 ) -> PackManifest:
     """Writes all pack artifacts into `out_dir` and validates `manifest.json` loudly against schema."""
     if not PACK_ID_RE.match(pack_id):
@@ -101,9 +154,15 @@ def export_pack(
     pack_path = Path(out_dir)
     pack_path.mkdir(parents=True, exist_ok=True)
 
-    # 1. Write WebVTT captions
+    # 1. Format and write D/HoH-compliant WebVTT captions
     captions_rel = exp_cfg.captions_filename
-    write_vtt(list(segments), pack_path / captions_rel, config=vtt_config)
+    formatted_cues = format_caption_cues(list(segments), config=vtt_config)
+    write_vtt(
+        list(segments),
+        pack_path / captions_rel,
+        config=vtt_config,
+        preformatted_cues=formatted_cues,
+    )
 
     # 2. Optionally copy audio-only lecture recording (`files.audio`)
     audio_rel: str | None = None
@@ -130,16 +189,22 @@ def export_pack(
         if src_vid.resolve() != dst_vid.resolve():
             shutil.copy2(src_vid, dst_vid)
 
-    # 4. Assemble slide entries
+    # 4. Assemble sorted slide entries & slide-linked transcript segment metadata
     ocr_by_idx = {o.slide_index: o.text for o in slide_ocrs}
-    slide_entries = [
-        SlideEntry(
-            t=round(float(s.t), 3),
-            thumb=s.thumb_rel_path,
-            ocr_text=ocr_by_idx.get(s.index, ""),
-        )
-        for s in slides
-    ]
+    slide_entries = sorted(
+        [
+            SlideEntry(
+                t=round(float(s.t), 3),
+                thumb=s.thumb_rel_path,
+                ocr_text=ocr_by_idx.get(s.index, ""),
+            )
+            for s in slides
+        ],
+        key=lambda item: item.t,
+    )
+    transcript_segments = build_transcript_segment_entries(
+        formatted_cues, slide_entries, term_config=term_bias_config
+    )
 
     # 5. Compute positive file byte sizes
     sizes = compute_real_pack_sizes(
@@ -164,6 +229,7 @@ def export_pack(
         sizes=sizes,
         descriptions=list(descriptions),
         slides=slide_entries,
+        transcript_segments=transcript_segments,
     )
 
     manifest_dict = manifest.to_dict()
@@ -175,7 +241,6 @@ def export_pack(
         encoding="utf-8",
     )
 
-    # Re-read from disk and validate again to guarantee UTF-8 round-trip integrity
     reloaded = json.loads(manifest_path.read_text(encoding="utf-8"))
     validate_pack_manifest(reloaded)
     return manifest

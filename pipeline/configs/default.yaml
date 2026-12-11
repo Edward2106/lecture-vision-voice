@@ -22,8 +22,22 @@ asr:
   min_silence_duration_ms: 400
   word_timestamps: true
   min_gap_silence_s: 0.6
+  biasing:
+    enabled: false          # Switchable slide-OCR domain term biasing (default OFF)
+    mechanism: "hotwords"   # "hotwords" | "initial_prompt" | "both"
+    max_terms: 40
+    min_char_length: 3
+    max_char_length: 40
+    min_technical_length: 8
+    min_frequency: 1
+    min_repeat_frequency: 2
+    extra_stoplist: []
 
 vtt:
+  max_lines_per_cue: 2
+  max_chars_per_line: 42
+  max_chars_per_second: 17.0
+  min_cue_duration_s: 1.0
   max_cue_duration_s: 7.0
   max_cue_chars: 84
 

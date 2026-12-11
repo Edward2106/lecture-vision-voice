@@ -22,6 +22,9 @@ class IngestConfig:
     lecture_audio_filename: str = "lecture-audio.wav"
 
 
+from pipeline.terms import TermBiasConfig
+
+
 @dataclass
 class ASRConfig:
     model_size: str = "small"
@@ -32,10 +35,15 @@ class ASRConfig:
     min_silence_duration_ms: int = 400
     word_timestamps: bool = True
     min_gap_silence_s: float = 0.6
+    biasing: TermBiasConfig = field(default_factory=TermBiasConfig)
 
 
 @dataclass
 class VTTConfig:
+    max_lines_per_cue: int = 2
+    max_chars_per_line: int = 42
+    max_chars_per_second: float = 17.0
+    min_cue_duration_s: float = 1.0
     max_cue_duration_s: float = 7.0
     max_cue_chars: int = 84
 

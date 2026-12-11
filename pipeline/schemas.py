@@ -248,12 +248,21 @@ class SlideEntry:
 
 
 @dataclass(frozen=True)
+class TranscriptSegmentEntry:
+    start: float
+    end: float
+    slide_index: int | None
+    highlighted_terms: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
 class PackManifest:
     lecture: LectureMeta
     files: PackFiles
     descriptions: list[PlacedDescription]
     slides: list[SlideEntry]
     sizes: PackSizes | None = None
+    transcript_segments: list[TranscriptSegmentEntry] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -268,6 +277,8 @@ class PackManifest:
         out["slides"] = [
             asdict(s) for s in sorted(self.slides, key=lambda item: item.t)
         ]
+        if self.transcript_segments is not None:
+            out["transcript_segments"] = [asdict(ts) for ts in self.transcript_segments]
         return out
 
 
@@ -357,6 +368,23 @@ PACK_MANIFEST_JSON_SCHEMA: dict[str, Any] = {
                     "t": {"type": "number", "minimum": 0},
                     "thumb": {"type": "string"},
                     "ocr_text": {"type": "string"},
+                },
+            },
+        },
+        "transcript_segments": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["start", "end", "slide_index", "highlighted_terms"],
+                "properties": {
+                    "start": {"type": "number", "minimum": 0},
+                    "end": {"type": "number", "minimum": 0},
+                    "slide_index": {"type": ["integer", "null"], "minimum": 0},
+                    "highlighted_terms": {
+                        "type": "array",
+                        "items": {"type": "string", "minLength": 1},
+                    },
                 },
             },
         },
@@ -459,6 +487,11 @@ GOLD_CLIP_JSON_SCHEMA: dict[str, Any] = {
         "lang": {"type": "string", "minLength": 1},
         "annotator": {"type": "string", "minLength": 1},
         "notes": {"type": "string"},
+        "reference_transcript": {"type": "string"},
+        "reference_terms": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1},
+        },
         "visual_moments": {
             "type": "array",
             "items": {
@@ -559,6 +592,18 @@ def validate_pack_manifest(data: dict[str, Any]) -> None:
                 raise SchemaValidationError(f"Unsafe slide thumb path at index {idx}: {thumb!r}")
             if thumb == video:
                 raise SchemaValidationError(f"Slide thumb at index {idx} equals files.video.")
+
+    n_slides = len(data["slides"])
+    for idx, seg in enumerate(data.get("transcript_segments") or []):
+        if seg["end"] < seg["start"]:
+            raise SchemaValidationError(
+                f"transcript_segments[{idx}] has end ({seg['end']}) < start ({seg['start']})."
+            )
+        s_idx = seg["slide_index"]
+        if s_idx is not None and (s_idx < 0 or s_idx >= n_slides):
+            raise SchemaValidationError(
+                f"transcript_segments[{idx}] slide_index ({s_idx}) out of bounds for {n_slides} slides."
+            )
 
 
 def validate_evidence_json(data: dict[str, Any]) -> None:

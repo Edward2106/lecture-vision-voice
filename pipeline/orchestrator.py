@@ -1,4 +1,7 @@
-"""End-to-end offline pack build orchestrator with injectable stage providers for testing."""
+"""End-to-end offline pack build orchestrator with injectable stage providers for testing.
+Runs slide detection & OCR before ASR so slide-derived domain terms can optionally bias
+`faster-whisper` (`hotwords` / `initial_prompt`, disabled by default).
+"""
 
 from __future__ import annotations
 
@@ -9,7 +12,7 @@ import random
 
 import numpy as np
 
-from pipeline.asr import ASRProvider, FasterWhisperASR
+from pipeline.asr import ASRProvider, FasterWhisperASR, invoke_asr_provider
 from pipeline.cache import DiskCache
 from pipeline.config import PipelineConfig, save_run_metadata
 from pipeline.describe import generate_descriptions
@@ -21,6 +24,7 @@ from pipeline.ocr import OCRProvider, create_ocr_engine, run_ocr_on_slides
 from pipeline.placement import place_descriptions
 from pipeline.schemas import IngestResult, PackManifest, SynthesizedAudio
 from pipeline.slides import detect_slides
+from pipeline.terms import extract_slide_terms
 from pipeline.tts import TTSProvider, create_tts_provider
 from pipeline.verify import verify_all_descriptions
 
@@ -30,6 +34,7 @@ class BuildArtifacts:
     manifest: PackManifest
     out_dir: Path
     run_dir: Path
+    extracted_slide_terms: list[str]
 
 
 def build_lecture_pack(
@@ -50,7 +55,7 @@ def build_lecture_pack(
     vlm_provider: VLMProvider | None = None,
     tts_provider: TTSProvider | None = None,
 ) -> BuildArtifacts:
-    """Runs all offline pipeline stages (ingest -> ASR -> slides -> OCR -> gap detect -> describe -> verify -> TTS -> place -> export)."""
+    """Runs all offline pipeline stages (ingest -> slides & OCR -> term extraction -> ASR -> gap detect -> describe -> verify -> TTS -> place -> export)."""
     cfg = config or PipelineConfig()
     random.seed(cfg.seed)
     np.random.seed(cfg.seed)
@@ -64,7 +69,6 @@ def build_lecture_pack(
     rid = run_id or f"build_{resolved_id}_{stamp}"
     run_dir = Path(cfg.runs_dir) / rid
     run_dir.mkdir(parents=True, exist_ok=True)
-    save_run_metadata(run_dir, cfg, extra={"pack_id": resolved_id, "out_dir": str(out_path)})
 
     cache = DiskCache(cfg.cache_dir, enabled=cfg.cache_enabled)
     llm_log_dir = run_dir / "llm_logs"
@@ -77,11 +81,7 @@ def build_lecture_pack(
             raise ValueError("video_path is required when pre_ingested is not provided.")
         ingested = ingest_video(video_path, run_dir / "work", cfg.ingest)
 
-    # Stage 2: ASR
-    asr = asr_provider or FasterWhisperASR(cfg.asr, cache=cache)
-    transcript = asr.transcribe(ingested.audio_wav_path, duration_s=ingested.duration_s)
-
-    # Stage 3 & 4: Slides & OCR
+    # Stage 2 & 3: Slides & OCR (run prior to ASR so slide terms are available for optional ASR biasing)
     slides = detect_slides(
         ingested.frame_paths,
         out_path,
@@ -90,6 +90,29 @@ def build_lecture_pack(
     )
     ocr = ocr_provider or create_ocr_engine(cfg.ocr)
     slide_ocrs = run_ocr_on_slides(slides, ocr)
+    slide_terms = extract_slide_terms(slide_ocrs, cfg.asr.biasing)
+
+    save_run_metadata(
+        run_dir,
+        cfg,
+        extra={
+            "pack_id": resolved_id,
+            "out_dir": str(out_path),
+            "asr_biasing_enabled": cfg.asr.biasing.enabled,
+            "extracted_slide_terms_count": len(slide_terms),
+            "extracted_slide_terms": slide_terms,
+        },
+    )
+
+    # Stage 4: ASR (passes slide_terms only when cfg.asr.biasing.enabled is True)
+    asr = asr_provider or FasterWhisperASR(cfg.asr, cache=cache)
+    active_bias_terms = slide_terms if cfg.asr.biasing.enabled else None
+    transcript = invoke_asr_provider(
+        asr,
+        ingested.audio_wav_path,
+        duration_s=ingested.duration_s,
+        bias_terms=active_bias_terms,
+    )
 
     # Stage 5: Gap Detector (Stage A rules, plus Stage B LLM verifier if configured)
     llm: LLMProvider | None = llm_provider
@@ -164,5 +187,11 @@ def build_lecture_pack(
         vtt_config=cfg.vtt,
         copy_video_override=copy_video,
         mock=mock,
+        term_bias_config=cfg.asr.biasing,
     )
-    return BuildArtifacts(manifest=manifest, out_dir=out_path, run_dir=run_dir)
+    return BuildArtifacts(
+        manifest=manifest,
+        out_dir=out_path,
+        run_dir=run_dir,
+        extracted_slide_terms=slide_terms,
+    )
