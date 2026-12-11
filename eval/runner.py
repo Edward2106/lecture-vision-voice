@@ -32,6 +32,7 @@ from eval.qa_proxy import (
     summarize_qa_condition,
 )
 from pipeline.cache import DiskCache
+from pipeline.colab_runtime import release_device_memory
 from pipeline.config import PipelineConfig, save_run_metadata
 from pipeline.gap_detector import detect_candidates_stage_a
 from pipeline.llm import LLMProvider, create_llm_provider
@@ -441,6 +442,9 @@ def run_evaluation(
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(evidence_path, target)
         published_path = target
+
+    if qa_llm_provider is None:
+        release_device_memory(qa_llm)
 
     return EvalRunArtifacts(
         run_dir=run_dir,

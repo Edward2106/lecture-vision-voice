@@ -87,13 +87,21 @@ All LLM and VLM calls are cached under `cache_dir` by the SHA-256 hash of `(prov
 
 ## 5. Running on Google Colab
 
-Open [notebooks/build_pack_colab.ipynb](../notebooks/build_pack_colab.ipynb) in Google Colab:
+Open [notebooks/build_pack_colab.ipynb](../notebooks/build_pack_colab.ipynb) in Google Colab and run **Steps 1 → 12** in order:
 
-1. Select **Runtime → Change runtime type → T4 GPU**.
-2. Run Cell 1 (GPU check), Cell 2 (clone repo / optional Google Drive mount), and Cell 3 (`apt-get install ffmpeg tesseract-ocr`, `pip install -r pipeline/requirements.txt`, and download the MIT-licensed `en_US-lessac-medium.onnx` Piper voice).
-3. *(Optional)* If using `openai_compatible` instead of local `hf_local`, add your API key in the Colab **Secrets** sidebar under `GEMINI_API_KEY` (or `OPENAI_API_KEY`); Cell 4 loads it by variable name without printing it.
-4. Upload a licensed lecture clip (e.g. `data/raw/sample_lecture.mp4`), run Cell 5 (`python -m pipeline build ...`), and download the zipped pack from Cell 6.
-5. Unzip `<pack-id>/` into `web/public/packs/<pack-id>/`, copy your licensed `video.mp4` into that folder (unless `--copy-video` was passed), and add `{ "id": "<pack-id>" }` to `web/public/packs/index.json`.
+1. **Step 1 — Runtime & GPU diagnostics:** Select **Runtime → Change runtime type → T4 GPU** and verify GPU/VRAM, CPU, RAM, and disk space.
+2. **Step 2 — Repository acquisition & source validation (`pipeline/colab_runtime.py`):**
+   - **Mode A (`SOURCE_MODE = "github"`):** Verifies `REPO_BRANCH` (default `"captions"`) exists on GitHub via `git ls-remote` (never silently falling back to `main`), clones/updates idempotently, and prints the exact branch + commit SHA.
+   - **Mode B (`SOURCE_MODE = "upload_zip"`):** Use when your latest local branch has not been pushed to GitHub yet. Create a clean, secret-free source ZIP from tracked Git files on Windows PowerShell:
+     ```powershell
+     git archive --format=zip -o lecturesight-src.zip HEAD
+     ```
+     Upload `lecturesight-src.zip` when prompted; Step 2 validates archive paths (rejecting traversal, symlinks, and `.env` files), resolves `REPO_ROOT`, updates `os.chdir` + `sys.path`, and runs `from pipeline.cli import main as pipeline_cli`.
+   - **Mode C (`SOURCE_MODE = "google_drive"`):** Mounts Google Drive only when chosen and loads a folder or `.zip` archive from `DRIVE_SOURCE_PATH`.
+3. **Steps 3 & 4 — Dependencies & providers:** Installs `ffmpeg`, `tesseract-ocr`, `tesseract-ocr-vie`, `espeak-ng`, and `pipeline/requirements.txt`; ensures offline **Piper TTS** is executable (installing the official standalone Linux x86_64 `piper` binary on Python 3.12 where `piper-phonemize` wheels are absent) and downloads `en_US-lessac-medium.onnx` + `.onnx.json`.
+4. **Step 5 — Optional secrets:** Reads optional keys (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `LECTURESIGHT_LLM_API_KEY`, `HF_TOKEN`) from Colab Secrets strictly by variable **name** without printing values (default `hf_local` requires zero keys).
+5. **Steps 6–10 — Video validation, preflight, pack build, pack verification & ZIP download:** Upload or select a licensed lecture video (`ffprobe`-validated for container, positive duration, video stream, and audio stream), run preflight checks, execute `python -m pipeline build` (with stage-boundary GPU memory release), validate all generated pack assets (`manifest.json`, `captions.vtt`, `slides/`, `audio/`, `transcript_segments`, positive `sizes.*`), and download `<PACK_ID>_pack.zip`.
+6. **Steps 11 & 12 — Audio-description (`eval`) & Deaf/HoH paired caption (`caption-eval`) evaluation:** Runs offline evaluation against human annotations in `eval/gold/<PACK_ID>.json` (`--publish` disabled by default until manually reviewed).
 
 Before committing any edits to `.ipynb` notebooks, strip outputs and execution counts:
 

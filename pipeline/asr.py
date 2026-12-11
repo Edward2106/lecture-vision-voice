@@ -305,6 +305,10 @@ class FasterWhisperASR:
             self.cache.set("asr", key, transcript_to_dict(result))
         return result
 
+    def unload(self) -> None:
+        """Releases CTranslate2 Whisper weights from GPU/CPU RAM after transcription finishes."""
+        self._model = None
+
 
 class CachedASRWrapper:
     """Wraps any `ASRProvider` (including test fakes) with SHA-256 disk caching."""
@@ -338,3 +342,8 @@ class CachedASRWrapper:
         )
         self.cache.set("asr", key, transcript_to_dict(result))
         return result
+
+    def unload(self) -> None:
+        unload_fn = getattr(self.inner, "unload", None)
+        if callable(unload_fn):
+            unload_fn()

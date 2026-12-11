@@ -99,6 +99,10 @@ class TesseractOCREngine:
             engine=self.engine_name,
         )
 
+    def unload(self) -> None:
+        """Releases PaddleOCR inference buffers after slide extraction."""
+        self._ocr = None
+
 
 class PaddleOCREngine:
     """PaddleOCR wrapper returning line-level boxes and confidences."""
@@ -158,6 +162,10 @@ class PaddleOCREngine:
             mean_confidence=mean_conf,
             engine=self.engine_name,
         )
+
+    def unload(self) -> None:
+        """Releases PaddleOCR inference buffers after slide extraction."""
+        self._ocr = None
 
 
 def create_ocr_engine(config: OCRConfig | None = None) -> OCRProvider:

@@ -9,7 +9,10 @@ httpx==0.28.1
 faster-whisper==1.1.1
 scenedetect[opencv]==0.6.5.2
 pytesseract==0.3.13
-piper-tts==1.2.0
+# Note: `piper-phonemize` publishes wheels only for Python < 3.12; on Python 3.12+ (Colab),
+# Step 4 of notebooks/build_pack_colab.ipynb installs the standalone Linux x86_64 `piper` binary,
+# which `pipeline/tts.py` (`PiperTTS`) invokes natively.
+piper-tts==1.2.0; python_version < "3.12"
 transformers==4.49.0
 accelerate==1.4.0
 bitsandbytes==0.45.3

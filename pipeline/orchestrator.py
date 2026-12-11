@@ -14,6 +14,7 @@ import numpy as np
 
 from pipeline.asr import ASRProvider, FasterWhisperASR, invoke_asr_provider
 from pipeline.cache import DiskCache
+from pipeline.colab_runtime import release_device_memory
 from pipeline.config import PipelineConfig, save_run_metadata
 from pipeline.describe import generate_descriptions
 from pipeline.export_pack import export_pack
@@ -90,6 +91,8 @@ def build_lecture_pack(
     )
     ocr = ocr_provider or create_ocr_engine(cfg.ocr)
     slide_ocrs = run_ocr_on_slides(slides, ocr)
+    if ocr_provider is None:
+        release_device_memory(ocr)
     slide_terms = extract_slide_terms(slide_ocrs, cfg.asr.biasing)
 
     save_run_metadata(
@@ -113,6 +116,8 @@ def build_lecture_pack(
         duration_s=ingested.duration_s,
         bias_terms=active_bias_terms,
     )
+    if asr_provider is None:
+        release_device_memory(asr)
 
     # Stage 5: Gap Detector (Stage A rules, plus Stage B LLM verifier if configured)
     llm: LLMProvider | None = llm_provider
@@ -142,6 +147,10 @@ def build_lecture_pack(
         llm=llm,
         vlm=vlm,
     )
+    if llm_provider is None:
+        release_device_memory(llm)
+    if vlm_provider is None:
+        release_device_memory(vlm)
 
     # Stage 7: Grounding Verification
     verifications = verify_all_descriptions(generated, verified_gaps, cfg.verify)
@@ -158,6 +167,8 @@ def build_lecture_pack(
         synthesized.append(
             tts.synthesize(audio_index, desc.gap_id, ver_by_id[desc.gap_id].text, out_path)
         )
+    if tts_provider is None:
+        release_device_memory(tts)
 
     # Stage 9: Placement ("gap" vs "pause")
     placed = place_descriptions(

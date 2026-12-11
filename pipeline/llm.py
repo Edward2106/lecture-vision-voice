@@ -133,6 +133,11 @@ class CachedLoggedLLM:
         self._write_log(key, system_prompt, user_prompt, out, cache_hit=False, elapsed_ms=elapsed_ms)
         return out
 
+    def unload(self) -> None:
+        unload_fn = getattr(self.inner, "unload", None)
+        if callable(unload_fn):
+            unload_fn()
+
 
 class CachedLoggedVLM:
     """Wraps any `VLMProvider` with SHA-256 disk caching (including image hash) and run-folder logging."""
@@ -208,6 +213,11 @@ class CachedLoggedVLM:
             elapsed_ms=elapsed_ms,
         )
         return out
+
+    def unload(self) -> None:
+        unload_fn = getattr(self.inner, "unload", None)
+        if callable(unload_fn):
+            unload_fn()
 
     def _write_vlm_log(
         self,
@@ -313,6 +323,11 @@ class HuggingFaceTransformersLLM:
         ]
         return str(tokenizer.batch_decode(trimmed, skip_special_tokens=True)[0]).strip()
 
+    def unload(self) -> None:
+        """Releases Hugging Face CausalLM weights and tokenizer to free T4 VRAM."""
+        self._model = None
+        self._tokenizer = None
+
 
 class HuggingFaceTransformersVLM:
     """Optional local open-source VLM (`Qwen/Qwen2-VL-2B-Instruct`, ~4.5 GB fp16 on Colab T4)."""
@@ -375,6 +390,11 @@ class HuggingFaceTransformersVLM:
                 )
             trimmed = [o[len(i) :] for i, o in zip(inputs.input_ids, out_ids)]
             return str(processor.batch_decode(trimmed, skip_special_tokens=True)[0]).strip()
+
+    def unload(self) -> None:
+        """Releases Qwen2-VL weights and processor to free T4 VRAM."""
+        self._model = None
+        self._processor = None
 
 
 class OpenAICompatibleHTTPProvider:

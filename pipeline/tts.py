@@ -138,19 +138,27 @@ class PiperTTS:
     def _resolve_model_path(self) -> Path:
         if self.config.piper_model_path:
             p = Path(self.config.piper_model_path)
-            if p.is_file():
-                return p
-            raise FileNotFoundError(f"Configured piper_model_path does not exist: {p}")
-        candidate = Path(f"{self.config.piper_voice}.onnx")
-        if candidate.is_file():
-            return candidate
-        cache_candidate = Path(".cache/piper") / f"{self.config.piper_voice}.onnx"
-        if cache_candidate.is_file():
-            return cache_candidate
-        raise FileNotFoundError(
-            f"Piper voice model '{self.config.piper_voice}.onnx' not found. "
-            "Download the ONNX + .onnx.json voice model (see docs/pipeline.md) and set tts.piper_model_path."
-        )
+            if not p.is_file():
+                raise FileNotFoundError(f"Configured piper_model_path does not exist: {p}")
+            model_path = p
+        elif Path(f"{self.config.piper_voice}.onnx").is_file():
+            model_path = Path(f"{self.config.piper_voice}.onnx")
+        elif (Path(".cache/piper") / f"{self.config.piper_voice}.onnx").is_file():
+            model_path = Path(".cache/piper") / f"{self.config.piper_voice}.onnx"
+        else:
+            raise FileNotFoundError(
+                f"Piper voice model '{self.config.piper_voice}.onnx' not found. "
+                "Download the ONNX + .onnx.json voice model (see docs/pipeline.md) and set tts.piper_model_path."
+            )
+        sidecar = Path(f"{model_path}.json")
+        if not sidecar.is_file():
+            raise FileNotFoundError(
+                f"Piper voice config sidecar '{sidecar}' not found alongside '{model_path}'."
+            )
+        return model_path
+
+    def unload(self) -> None:
+        self._voice = None
 
     def _synthesize_wav(self, text: str, wav_path: Path) -> None:
         wav_path.parent.mkdir(parents=True, exist_ok=True)
