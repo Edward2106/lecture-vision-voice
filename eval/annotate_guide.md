@@ -36,6 +36,8 @@ Evaluation in LectureSight compares offline pipeline output against human-annota
   "lang": "en",
   "annotator": "[YOUR FULL NAME]",
   "notes": "Optional provenance and clip context.",
+  "reference_transcript": "Optional verbatim human reference script or transcript for Deaf/HoH caption WER and term-recall evaluation.",
+  "reference_terms": ["OLS", "Gauss-Markov", "heteroscedasticity"],
   "visual_moments": [
     {
       "t_start": 41.5,
@@ -68,10 +70,36 @@ Evaluation in LectureSight compares offline pipeline output against human-annota
   - `options`: 2 to 6 distinct answer choices.
   - `answer_index`: 0-based integer index into `options`.
   - `requires`: `"slide_only"` (answer appears only visually), `"speech_only"` (control check answerable from speech), or `"both"` (requires linking speech + visual).
+- `reference_transcript` *(optional for visual-gap `eval`, required for `caption-eval`)*:
+  - Human verbatim reference script or manually verified transcript for the clip (never copied unedited from ASR output).
+  - `python -m pipeline caption-eval` refuses to run unless at least one non-template gold file has a non-empty `reference_transcript`.
+- `reference_terms` *(optional)*:
+  - Explicit list of human-chosen domain terms that appear in `reference_transcript`. When omitted, `eval/caption_eval.py` extracts reference domain terms deterministically from `reference_transcript` itself — **never** from slide OCR.
 
 ---
 
-## 3. Timestamp Matching Rule Used in Detection Metrics
+## 3. Running Caption Accuracy Evaluation (`caption-eval`)
+
+To measure Word Error Rate (`WER = (S + D + I) / N_ref`) and reference-only domain term recall with and without slide-OCR biasing:
+
+```bash
+# 1. Build unbiased pack (default: asr.biasing.enabled = false)
+python -m pipeline build path/to/clip_01.mp4 --out packs_unbiased/clip_01 --config pipeline/configs/default.yaml
+
+# 2. Build biased pack (set asr.biasing.enabled: true in a config override)
+python -m pipeline build path/to/clip_01.mp4 --out packs_biased/clip_01 --config pipeline/configs/biased.yaml
+
+# 3. Compare both against eval/gold/*.json human reference_transcript entries
+python -m pipeline caption-eval \
+  --gold-dir eval/gold \
+  --unbiased-packs-dir packs_unbiased \
+  --biased-packs-dir packs_biased \
+  --results-dir eval/results
+```
+
+---
+
+## 4. Timestamp Matching Rule Used in Detection Metrics
 
 During evaluation (`eval/metrics.py`), a predicted description at timestamp $t_{\text{pred}}$ matches a gold moment $[t_{\text{start}}, t_{\text{end}}]$ if and only if:
 

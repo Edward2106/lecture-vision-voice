@@ -20,6 +20,10 @@ class EmptyGoldSetError(RuntimeError):
     """Raised when evaluation is invoked without any non-empty, non-template gold annotations."""
 
 
+class MissingReferenceTranscriptError(RuntimeError):
+    """Raised when caption evaluation is invoked without human reference transcripts in gold files."""
+
+
 @dataclass(frozen=True)
 class GoldVisualMoment:
     t_start: float
@@ -54,6 +58,8 @@ class GoldClip:
     lang: str = "en"
     notes: str = ""
     is_template: bool = False
+    reference_transcript: str | None = None
+    reference_terms: list[str] | None = None
 
 
 def validate_gold_clip_dict(data: Any, source_name: str = "<memory>") -> GoldClip:
@@ -104,6 +110,14 @@ def validate_gold_clip_dict(data: Any, source_name: str = "<memory>") -> GoldCli
             )
         )
 
+    ref_tx = str(data["reference_transcript"]).strip() if data.get("reference_transcript") else None
+    raw_ref_terms = data.get("reference_terms")
+    ref_terms = (
+        [str(t).strip() for t in raw_ref_terms if str(t).strip()]
+        if isinstance(raw_ref_terms, list)
+        else None
+    )
+
     return GoldClip(
         clip_id=str(data["clip_id"]),
         annotator=str(data["annotator"]).strip(),
@@ -115,6 +129,8 @@ def validate_gold_clip_dict(data: Any, source_name: str = "<memory>") -> GoldCli
         lang=str(data.get("lang", "en")),
         notes=str(data.get("notes", "")),
         is_template=bool(data.get("template", False)),
+        reference_transcript=ref_tx,
+        reference_terms=ref_terms,
     )
 
 
@@ -153,5 +169,29 @@ def load_real_gold_directory(gold_dir: str | Path) -> list[GoldClip]:
         raise EmptyGoldSetError(
             f"Loaded {len(clips)} gold file(s) from {gdir}, but total visual_moments is 0. "
             "Add human-annotated visual_moments before generating evidence.json."
+        )
+    return clips
+
+
+def load_gold_with_reference_transcripts(gold_dir: str | Path) -> list[GoldClip]:
+    """Loads non-template gold files that contain a non-empty human `reference_transcript`.
+    Refuses loudly if zero such clips exist.
+    """
+    gdir = Path(gold_dir)
+    if not gdir.is_dir():
+        raise MissingReferenceTranscriptError(
+            f"Gold annotations directory does not exist: {gdir}."
+        )
+    clips: list[GoldClip] = []
+    for file_path in sorted(gdir.glob("*.json")):
+        clip = load_gold_file(file_path)
+        if clip.is_template:
+            continue
+        if clip.reference_transcript:
+            clips.append(clip)
+    if not clips:
+        raise MissingReferenceTranscriptError(
+            f"No non-template gold files with a non-empty 'reference_transcript' found in {gdir}. "
+            "Refusing to compute caption WER or term recall without human reference transcripts."
         )
     return clips

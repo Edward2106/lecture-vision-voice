@@ -6,7 +6,13 @@ import argparse
 from pathlib import Path
 import sys
 
-from eval.gold_validator import EmptyGoldSetError, load_gold_file, load_real_gold_directory
+from eval.caption_eval import run_caption_evaluation
+from eval.gold_validator import (
+    EmptyGoldSetError,
+    MissingReferenceTranscriptError,
+    load_gold_file,
+    load_real_gold_directory,
+)
 from eval.runner import run_evaluation
 from pipeline.config import load_config
 from pipeline.orchestrator import build_lecture_pack
@@ -50,6 +56,18 @@ def _build_parser() -> argparse.ArgumentParser:
     # 3. `validate-gold`
     p_vgold = sub.add_parser("validate-gold", help="Validate one gold JSON file or a gold directory.")
     p_vgold.add_argument("target", help="Gold JSON file or directory")
+
+    # 4. `caption-eval`
+    p_ceval = sub.add_parser(
+        "caption-eval",
+        help="Evaluate caption WER and reference-term recall with vs. without slide-OCR biasing.",
+    )
+    p_ceval.add_argument("--config", default=None, help="Path to YAML configuration file")
+    p_ceval.add_argument("--gold-dir", default=None, help="Directory of human gold JSON files (default: eval/gold)")
+    p_ceval.add_argument("--unbiased-packs-dir", required=True, help="Directory of packs built with biasing OFF")
+    p_ceval.add_argument("--biased-packs-dir", required=True, help="Directory of packs built with biasing ON")
+    p_ceval.add_argument("--results-dir", default=None, help="Output root directory (default: eval/results)")
+    p_ceval.add_argument("--run-id", default=None, help="Optional explicit run identifier")
 
     return parser
 
@@ -107,7 +125,29 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"Valid gold directory '{target}' ({len(clips)} non-empty real clip(s)).")
             return 0
 
-    except (EmptyGoldSetError, SchemaValidationError, FileNotFoundError, RuntimeError, ValueError) as exc:
+        if args.command == "caption-eval":
+            cfg = load_config(args.config)
+            cres = run_caption_evaluation(
+                cfg,
+                gold_dir=args.gold_dir,
+                unbiased_packs_dir=args.unbiased_packs_dir,
+                biased_packs_dir=args.biased_packs_dir,
+                results_root=args.results_dir,
+                run_id=args.run_id,
+            )
+            print(f"Caption evaluation complete ({cres.verdict}): {cres.verdict_message}")
+            print(f"  Summary CSV : {cres.summary_csv_path}")
+            print(f"  Summary JSON: {cres.summary_json_path}")
+            return 0
+
+    except (
+        EmptyGoldSetError,
+        MissingReferenceTranscriptError,
+        SchemaValidationError,
+        FileNotFoundError,
+        RuntimeError,
+        ValueError,
+    ) as exc:
         print(f"[LectureSight pipeline error] {exc}", file=sys.stderr)
         return 2
 
