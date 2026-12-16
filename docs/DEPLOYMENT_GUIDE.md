@@ -1,18 +1,25 @@
-# Verified deployment preparation
+# Production deployment
 
-The final release uses Nitro node-server. Run in PowerShell from the repository root.
+Live application: https://lecturesight.ngocky-2601.workers.dev
+Public source: https://github.com/Edward2106/lecture-vision-voice
+Production branch: `main`. The authorized free Cloudflare Workers deployment uses the existing TanStack Start/Nitro `cloudflare-module` adapter, not a static-only upload. No runtime AI, credentials, authentication or telemetry were added. No service was purchased.
 
-    Set-Location web
-    $env:NITRO_PRESET = 'node-server'
-    npm.cmd run build
-    $env:HOST = '127.0.0.1'
-    $env:PORT = '4180'
-    node .output/server/index.mjs
+Run from the repository root in PowerShell, with Node dependencies already installed under `web/`:
 
-Expected local URL is http://127.0.0.1:4180/. Routes /, /about, /evidence and /watch/demo-mock are served through SSR. Settings use the existing dialog. Upload the entire .output artifact to a compatible Node host only after approval. Use the Node version compatible with the installed Vite/Nitro toolchain. The current build was tested with the locally installed version recorded in runs/release-final.
+```powershell
+git switch main
+git pull --ff-only
+Set-Location web
+Remove-Item Env:NITRO_PRESET -ErrorAction SilentlyContinue
+npm.cmd run build
+npm.cmd exec --yes --package wrangler -- wrangler whoami
+npm.cmd exec --yes --package wrangler -- wrangler deploy --config .output/server/wrangler.json --name lecturesight --compatibility-date 2026-12-01
+```
 
-For Cloudflare, remove the NITRO_PRESET variable before building and inspect .output/nitro.json. The default toolchain produces cloudflare-module with generated Wrangler preview/deploy configuration. Do not serve only .output/public. Validate the adapter again before selecting that deployment path.
+Use the existing Cloudflare OAuth account. If signed out, run `wrangler login`; no key belongs in Git or browser code. The explicit compatibility date avoids a generated date ahead of Cloudflare's accepted date. Do not hand-edit the generated Wrangler file. Worker name is `lecturesight`; its only application binding is the generated `ASSETS`. The complete `.output/server` and `.output/public` build is required. No external AI API or secret is required. Workers free-tier limits apply; never upgrade or purchase automatically.
 
-No runtime inference credentials are required by the application. Keep all research packs and model weights excluded. Only the existing marked mock pack is cleared in this release. Aggregate Evidence results carry provisional-reference labels.
+Verified live: Library, About, Evidence and manual Watch return HTTPS 200; video, captions, slides, narration and description WAV files return correct media types. Pause-and-describe resumes playback. At 375×812, the four pages have no horizontal overflow and no violations detected by the tested axe rules (not WCAG certification). Settings change English/Vietnamese. Low-bandwidth mode makes zero video requests and loads the audio track. Saving text/audio followed by an offline reload succeeds with an active same-origin service worker. Research packs remain excluded by the build guard.
 
-After owner approval, deploy the selected artifact using the hosting provider configuration. Public deployment remains unexecuted. Confirm HTTPS, service-worker scope, same-origin assets, cache headers and base URL on the real host after deployment.
+Deployment version: `f53f44b5-5925-4aa0-b481-db7e3534fa03`, built from merge `40fb44a`. Local evidence: `runs/github-release/deploy.log`, `live-results.json`, `live-offline-results.json`. Only documentation changed after this deployment. Use the original manually prepared demonstration for recording; it is not AI pipeline output.
+
+For a separate local Node preview, set `NITRO_PRESET=node-server`, build, then run `node .output/server/index.mjs`. Remove that variable before deploying Cloudflare.

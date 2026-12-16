@@ -26,7 +26,7 @@ Obtain reviewed annotations, clear redistribution rights and test usefulness wit
 A working prototype predates 10 December 2026 at 08:00 UTC. Actual commits are listed in DEVELOPMENT_TIMELINE.md. The owner reports organizer Ehan KH approved prototype inclusion with disclosure and public history. Local verification on 12–16 December falls within the official period. AI coding assistance supported implementation, debugging and documentation. AI-assisted references carry provisional labels.
 
 Repository — https://github.com/Edward2106/lecture-vision-voice
-Live app — [OWNER TO PROVIDE]
+Live app — https://lecturesight.ngocky-2601.workers.dev
 Demo video — [OWNER TO PROVIDE]
 Ryze Submission ID — [OWNER TO PROVIDE]
 
