@@ -657,3 +657,34 @@ Extracted from `.venv` package metadata via `pip-licenses` / `importlib.metadata
 | `accelerate` | `1.4.0` | `Apache-2.0` | [https://github.com/huggingface/accelerate](https://github.com/huggingface/accelerate) |
 | `bitsandbytes` | `0.45.3` | `MIT` | [https://github.com/bitsandbytes-foundation/bitsandbytes](https://github.com/bitsandbytes-foundation/bitsandbytes) |
 | `qwen-vl-utils` | `0.0.10` | `Apache-2.0` | [https://github.com/QwenLM/Qwen2.5-VL](https://github.com/QwenLM/Qwen2.5-VL) |
+
+
+## Local lecture import dependencies
+
+fflate 0.8.4 — https://github.com/101arrowz/fflate — MIT, browser-local ZIP/DEFLATE decoding. License from the exact installed package:
+
+```text
+MIT License
+
+Copyright (c) 2026 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+fake-indexeddb 6.2.5 — https://github.com/dumbmatter/fakeIndexedDB — Apache-2.0, test-only; excluded from production code. Apache-2.0 text is retained in LICENSE.

@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## LectureSight rules
-- Lecture packs are static files under public/packs/ fetched in the browser via src/lib/packs.ts; no backend, AI calls, analytics or secrets — the app only plays offline-made output.
+- Built-in lecture packs are static files under public/packs/ fetched via src/lib/packs.ts. User-imported ZIP packs stay in browser IndexedDB and use scoped Blob URLs in the same player. Never upload or copy imported packs to public/packs/. No backend, AI calls, analytics or secrets — the app only plays offline-made output.
 - Every fetched pack file is validated and HTML (SPA fallback) bodies are treated as missing, so bad packs show a notice instead of crashing.
 - Never show grounded_score or any metric as measured performance; mock packs must show "MOCK DATA: not real pipeline output".
 - Theme/font preference is applied before paint by an inline script in __root.tsx (preferencesBootScript) to avoid a flash.
