@@ -1,0 +1,21 @@
+# Core offline pipeline dependencies (pinned for reproducible Google Colab runs)
+PyYAML==6.0.2
+Pillow==11.1.0
+numpy==2.2.4
+jsonschema==4.23.0
+httpx==0.28.1
+
+# Offline ML & media models (Google Colab free T4 tier)
+faster-whisper==1.1.1
+# faster-whisper 1.1.1 passes metadata_errors to av.open when decoding files.
+av==14.2.0
+scenedetect[opencv]==0.6.5.2
+pytesseract==0.3.13
+# Note: `piper-phonemize` publishes wheels only for Python < 3.12; on Python 3.12+ (Colab),
+# Step 4 of notebooks/build_pack_colab.ipynb installs the standalone Linux x86_64 `piper` binary,
+# which `pipeline/tts.py` (`PiperTTS`) invokes natively.
+piper-tts==1.2.0; python_version < "3.12"
+transformers==4.49.0
+accelerate==1.4.0
+bitsandbytes==0.45.3
+qwen-vl-utils==0.0.10

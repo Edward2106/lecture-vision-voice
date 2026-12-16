@@ -1,0 +1,13 @@
+# Independent error analysis
+
+Jaccard baseline and improved outputs are locally validated. Both retained the same 13 original lexical candidates and identical ASR. The apparent count of 17 verifier log files for the improved run included retries. The run summary now counts candidate objects.
+
+At excerpt 84.00 seconds baseline reads corrupted set notation and ends with an incomplete phrase. Improved produces a readable explanation at that cue, but it repeats material spoken in the nearby narration. At 124.82 baseline mixes a document example with an incomplete ratio phrase. Improved keeps a short sentence and marks it uncertain. At 172.00 improved explicitly names the numerator/denominator order, while baseline merely repeats the lecturer's alternatives.
+
+At 61.06 both versions read the word-set example. Improved still mixes punctuation and token boundaries within the set. At 37.74 the improved draft ends with an incomplete set reference despite its uncertainty label. At 193.98 baseline contains unreadable operators and an incomplete fraction. Improved is more readable at this cue, but still reproduces the spoken mnemonic and does not provide a complete mathematical formula.
+
+These text and source-slide comparisons establish specific remaining defects. They do not validate every number, interval or visual association. The high label can accompany incomplete or redundant language. Neither token grounding nor increased description counts establish usefulness. All observed placements are pauses, so gap-placement behavior is unexercised in these two packs. A human review of every frame and narration interval remains pending.
+
+Graph baseline at 3.64 seconds reads a credit line and disconnected digits. At 8.60, 44.04, 53.24 and 66.12 seconds, its output ends during a vector or mapping expression. At 118.42 it describes individual numbers without preserving matrix/vector associations. Its final three entries trail off while reproducing the lecturer. Improved increases uncertainty labels from 2 to 13, including incomplete endings at 84.78, 98.08, 148.16, 173.84 and 181.82. This makes some limitations visible but does not repair the text.
+
+Graph improved at 66.12 claims a sum of three basis vectors. The source example and nearby speech concern a notation caveat rather than that asserted equality. At 108.44 the generated equality also requires careful algebraic review. At 141.36 two nearly identical sentences repeat within the same description. The exact-sentence deduplication does not catch such paraphrases. Reading fewer malformed OCR tokens at some cues coexists with incomplete and unsupported claims at others. No algorithm was changed during these experimental runs.

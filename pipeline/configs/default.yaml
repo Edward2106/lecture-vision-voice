@@ -1,0 +1,119 @@
+# LectureSight Offline Pipeline — Default Configuration
+# No API keys or secrets belong in this file. Hosted API providers read keys
+# strictly from the environment variable named in `api_key_env`.
+
+seed: 42
+cache_dir: ".cache/lecturesight"
+cache_enabled: true
+runs_dir: "runs"
+
+ingest:
+  sample_rate_hz: 16000
+  frame_sample_fps: 1.0
+  export_lecture_audio: true
+  lecture_audio_filename: "lecture-audio.wav"
+
+asr:
+  model_size: "small"
+  language: "en"
+  device: "auto"
+  compute_type: "auto"
+  vad_filter: true
+  min_silence_duration_ms: 400
+  word_timestamps: true
+  min_gap_silence_s: 0.6
+  biasing:
+    enabled: false          # Switchable slide-OCR domain term biasing (default OFF)
+    mechanism: "hotwords"   # "hotwords" | "initial_prompt" | "both"
+    max_terms: 40
+    min_char_length: 3
+    max_char_length: 40
+    min_technical_length: 8
+    min_frequency: 1
+    min_repeat_frequency: 2
+    extra_stoplist: []
+
+vtt:
+  max_lines_per_cue: 2
+  max_chars_per_line: 42
+  max_chars_per_second: 17.0
+  min_cue_duration_s: 1.0
+  max_cue_duration_s: 7.0
+  max_cue_chars: 84
+
+slides:
+  backend: "auto"
+  ssim_change_threshold: 0.88
+  hist_change_threshold: 0.85
+  min_slide_duration_s: 2.0
+  settle_offset_s: 0.5
+  thumb_width: 960
+  thumb_jpeg_quality: 82
+  slides_subdir: "slides"
+
+ocr:
+  engine: "auto"
+  lang: "en"
+  min_box_confidence: 0.35
+
+gap_detector:
+  mode: "rules_plus_llm"
+  patterns_file: null
+  context_window_s: 15.0
+  min_gap_spacing_s: 3.0
+  min_verifier_confidence: 0.55
+
+llm:
+  provider: "hf_local"
+  model_name: "Qwen/Qwen2.5-3B-Instruct"
+  load_in_4bit: true
+  max_new_tokens: 256
+  temperature: 0.0
+  api_base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+  api_key_env: "GEMINI_API_KEY"
+  timeout_s: 60.0
+
+vlm:
+  enabled: false
+  provider: "hf_local"
+  model_name: "Qwen/Qwen2-VL-2B-Instruct"
+  max_new_tokens: 192
+  temperature: 0.0
+  api_base_url: "https://generativelanguage.googleapis.com/v1beta/openai"
+  api_key_env: "GEMINI_API_KEY"
+
+describe:
+  words_per_second: 2.5
+  min_words: 6
+  max_words: 28
+  default_pause_budget_words: 22
+  style_prompt_file: null
+
+verify:
+  on_unsupported: "strip_and_mark_uncertain"
+  high_confidence_min_grounded: 0.8
+
+tts:
+  engine: "piper"
+  piper_voice: "en_US-lessac-medium"
+  piper_model_path: null
+  output_format: "wav"
+  sample_rate_hz: 22050
+  audio_subdir: "audio"
+
+placement:
+  lookback_s: 0.5
+  max_delay_s: 2.5
+  silence_padding_s: 0.15
+
+export:
+  video_filename: "video.mp4"
+  captions_filename: "captions.vtt"
+  copy_video: false
+  default_license: "License to be specified by owner"
+
+eval:
+  match_tolerance_s: 2.0
+  confidence_level: 0.95
+  results_dir: "eval/results"
+  gold_dir: "eval/gold"

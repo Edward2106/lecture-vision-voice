@@ -1,0 +1,11 @@
+{
+  "template": true,
+  "clip_id": "EXAMPLE_TEMPLATE",
+  "annotator": "[YOUR FULL NAME]",
+  "lang": "en",
+  "notes": "EMPTY TEMPLATE FILE — NOT REAL GOLD DATA. Copy to eval/gold/<clip-id>.json, set \"template\": false, and annotate real lecture moments (and optional verbatim reference_transcript for caption_eval) per eval/annotate_guide.md.",
+  "reference_transcript": "",
+  "reference_terms": [],
+  "visual_moments": [],
+  "qa_items": []
+}

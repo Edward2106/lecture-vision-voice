@@ -1,0 +1,69 @@
+# LectureSight Stage A Lexical Deixis Patterns
+#
+# Used both as Stage A candidate recall before Stage B LLM verification AND as
+# the standalone `rules_only` baseline in offline evaluation.
+#
+# Each entry defines:
+#   - name: identifier recorded in GapCandidate.matched_patterns
+#   - regex: case-insensitive Python regular expression matched on utterance text
+#   - tier: "explicit_visual" (direct visual/spatial reference) or "broad_deixis"
+#           (standalone demonstratives that often refer to slides when spoken)
+#   - default_referent: fallback referent_type used in `rules_only` mode
+
+include_broad_deixis: true
+
+patterns:
+  - name: "as_you_can_see"
+    regex: "\\bas\\s+(?:you|we)\\s+(?:can\\s+)?see\\b"
+    tier: "explicit_visual"
+    default_referent: "other"
+
+  - name: "look_at"
+    regex: "\\b(?:look|looking)\\s+at\\b"
+    tier: "explicit_visual"
+    default_referent: "other"
+
+  - name: "over_or_right_here"
+    regex: "\\b(?:over|right|up|down)\\s+(?:here|there)\\b"
+    tier: "explicit_visual"
+    default_referent: "diagram"
+
+  - name: "spatial_position"
+    regex: "\\b(?:on\\s+the\\s+(?:left|right|screen|slide|board)|at\\s+the\\s+(?:top|bottom)|in\\s+the\\s+(?:middle|center|figure|diagram|chart|plot|table))\\b"
+    tier: "explicit_visual"
+    default_referent: "diagram"
+
+  - name: "chart_or_graph_verb"
+    regex: "\\b(?:the|this|that)\\s+(?:graph|chart|plot|figure|diagram|curve|histogram|scatter\\s*plot|table)(?:\\s+(?:shows|illustrates|depicts|plots))?\\b"
+    tier: "explicit_visual"
+    default_referent: "chart"
+
+  - name: "equation_or_formula_ref"
+    regex: "\\b(?:this|that|the\\s+following|our)\\s+(?:equation|formula|expression|term|integral|matrix|derivative|inequality)\\b"
+    tier: "explicit_visual"
+    default_referent: "equation"
+
+  - name: "code_ref"
+    regex: "\\b(?:this|that)\\s+(?:line\\s+of\\s+code|code\\s+block|snippet|function\\s+signature)\\b"
+    tier: "explicit_visual"
+    default_referent: "code"
+
+  - name: "slide_ref"
+    regex: "\\b(?:on\\s+)?this\\s+slide\\b|\\bshown\\s+(?:here|above|below|on\\s+screen)\\b"
+    tier: "explicit_visual"
+    default_referent: "text"
+
+  - name: "plugging_or_pointing"
+    regex: "\\b(?:plugging\\s+(?:this|that|these)\\s+into|pointing\\s+to|highlighted\\s+in|shaded\\s+region|dashed\\s+line)\\b"
+    tier: "explicit_visual"
+    default_referent: "equation"
+
+  - name: "broad_here"
+    regex: "\\bhere\\b"
+    tier: "broad_deixis"
+    default_referent: "other"
+
+  - name: "broad_demonstratives"
+    regex: "\\b(?:this|that|these)\\b"
+    tier: "broad_deixis"
+    default_referent: "other"

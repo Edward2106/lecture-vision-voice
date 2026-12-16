@@ -1,5 +1,9 @@
+# ==============================================================================
+# LectureSight .gitignore
+# ==============================================================================
+
 # Logs
-logs
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -7,26 +11,99 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-.output
-.vinxi
-.tanstack/**
-.nitro
-*.local
+# Node / Bun / Vite / TanStack Start / Nitro
+node_modules/
+dist/
+dist-ssr/
+.output/
+.vinxi/
+.tanstack/
+**/.tanstack/
+.nitro/
+.turbo/
+.oj-cache/
+coverage/
+*.tsbuildinfo
 
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
+.dev.vars.*
 
-# Editor directories and files
+# Playwright & synthetic local verification fixtures (never ship in production)
+test-fixtures/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Environment files (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+*.local
+
+# Python & Jupyter (for offline pipeline / notebooks if added)
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Raw media, model weights, pipeline caches, and local run outputs
+data/raw/
+.cache/
+runs/
+packs_out/
+eval/results/*
+!eval/results/.gitkeep
+*.egg-info/
+build/
+*.pt
+*.pth
+*.onnx
+*.onnx.json
+*.safetensors
+*.bin
+*.gguf
+*.ckpt
+*.mp4
+*.mkv
+*.mov
+*.avi
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
 .vscode/*
 !.vscode/extensions.json
-.idea
-.DS_Store
+.idea/
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+*~
+
+# Private Colab research exports, including the generic ID used in this run
+cs50-private-*.zip
+cs50-binary-search-excerpt_pack.zip
+cs50-binary-search-excerpt/
+sample-lecture_pack.zip
+/public/packs/sample-lecture/
+/web/public/packs/sample-lecture/
+
+# Local source recovery archive
+/lecturesight-src-d9ec1b7.zip
+!web/public/packs/manual-flowchart-demo/video.mp4

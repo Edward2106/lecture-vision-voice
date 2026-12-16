@@ -1,0 +1,10 @@
+{
+  "packs": [
+    {
+      "id": "manual-flowchart-demo"
+    },
+    {
+      "id": "demo-mock"
+    }
+  ]
+}
