@@ -27,5 +27,6 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "description": "Accessible lecture player with audio descriptions and enhanced captions."
 }

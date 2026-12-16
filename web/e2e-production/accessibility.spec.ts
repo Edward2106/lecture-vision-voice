@@ -45,6 +45,7 @@ for (const language of ["en", "vi"] as const)
     test(`${language} ${theme}: routes and dialogs reflow with spacing, zoom and system preferences`, async ({
       page,
       context,
+      baseURL,
     }) => {
       test.setTimeout(180000);
       const t = JSON.parse(readFileSync("src/i18n/" + language + ".json", "utf8"));
@@ -54,7 +55,7 @@ for (const language of ["en", "vi"] as const)
         if (
           ["https:", "http:"].includes(url.protocol) &&
           ![
-            "http://127.0.0.1:4180",
+            new URL(baseURL!).origin,
             "https://fonts.googleapis.com",
             "https://fonts.gstatic.com",
           ].includes(url.origin)

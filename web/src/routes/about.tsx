@@ -5,12 +5,12 @@ import { useI18n } from "@/i18n";
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
-      { title: "About — LectureSight" },
-      { name: "description", content: "How LectureSight works, its limitations, AI use and credits." },
-      { property: "og:title", content: "About — LectureSight" },
-      { property: "og:description", content: "How LectureSight works, its limitations, AI use and credits." },
+      { title: "LectureSight" },
+      { name: "description", content: "Accessible lecture player with audio descriptions and enhanced captions." },
+      { property: "og:title", content: "LectureSight" },
+      { property: "og:description", content: "Accessible lecture player with audio descriptions and enhanced captions." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: About,

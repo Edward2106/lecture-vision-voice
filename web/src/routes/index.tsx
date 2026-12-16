@@ -3,17 +3,23 @@ import { useEffect } from "react";
 import { ErrorNotice, StatusNotice } from "@/components/Notices";
 import { usePack, usePackIndex } from "@/components/usePacks";
 import { useI18n } from "@/i18n";
-import { formatTime } from "@/lib/packs";
+import { LocalLectures, LectureDetails, PackGuide } from "@/components/LocalLectures";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Lecture library — LectureSight" },
-      { name: "description", content: "Choose a lecture to play with audio descriptions of on-screen visuals." },
-      { property: "og:title", content: "Lecture library — LectureSight" },
-      { property: "og:description", content: "Choose a lecture to play with audio descriptions of on-screen visuals." },
+      { title: "LectureSight" },
+      {
+        name: "description",
+        content: "Accessible lecture player with audio descriptions and enhanced captions.",
+      },
+      { property: "og:title", content: "LectureSight" },
+      {
+        property: "og:description",
+        content: "Accessible lecture player with audio descriptions and enhanced captions.",
+      },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Library,
@@ -24,7 +30,7 @@ function Library() {
   const { t } = useI18n();
 
   useEffect(() => {
-    document.title = t("library.metaTitle");
+    document.title = "LectureSight";
   }, [t]);
 
   return (
@@ -40,21 +46,29 @@ function Library() {
             <StatusNotice>{t("library.loadingList")}</StatusNotice>
           ) : !index.data?.ok ? (
             <ErrorNotice title={t("library.listErrorTitle")}>
-              <p>{t("library.listErrorHint", { error: index.data?.error ?? t("library.unknownError") })}</p>
+              <p>
+                {t("library.listErrorHint", {
+                  error: index.data?.error ?? t("library.unknownError"),
+                })}
+              </p>
             </ErrorNotice>
           ) : index.data.data.packs.length === 0 ? (
             <p>{t("library.emptyList")}</p>
           ) : (
             <ul className="grid gap-6 sm:grid-cols-2">
-              {index.data.data.packs.map((p) => (
-                <li key={p.id}>
-                  <LectureCard id={p.id} />
-                </li>
-              ))}
+              {index.data.data.packs
+                .filter((p) => p.id !== "demo-mock")
+                .map((p) => (
+                  <li key={p.id}>
+                    <LectureCard id={p.id} />
+                  </li>
+                ))}
             </ul>
           )}
         </div>
       </section>
+      <LocalLectures />
+      <PackGuide />
     </>
   );
 }
@@ -89,20 +103,14 @@ function LectureCard({ id }: { id: string }) {
         {lecture.title}
       </h3>
       {lecture.mock && (
-        <p lang="en" className="mock-banner mt-3 inline-block rounded-md border-2 border-warning-foreground bg-warning px-3 py-1 font-bold text-warning-foreground">
+        <p
+          lang="en"
+          className="mock-banner mt-3 inline-block rounded-md border-2 border-warning-foreground bg-warning px-3 py-1 font-bold text-warning-foreground"
+        >
           {t("app.mockBanner")}
         </p>
       )}
-      <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-        <dt className="font-bold">{t("library.length")}</dt>
-        <dd>{formatTime(lecture.duration_s)}</dd>
-        <dt className="font-bold">{t("library.language")}</dt>
-        <dd>{lecture.lang}</dd>
-        <dt className="font-bold">{t("library.descriptions")}</dt>
-        <dd>{descriptions.length}</dd>
-        <dt className="font-bold">{t("library.license")}</dt>
-        <dd>{lecture.license}</dd>
-      </dl>
+      <LectureDetails manifest={pack.data.data.manifest} />
       <Link
         to="/watch/$id"
         params={{ id }}

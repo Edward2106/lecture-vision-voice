@@ -29,6 +29,7 @@ export default defineConfig({
             .map((name) => "/" + name);
           const publicAssets = [
             "/manifest.webmanifest",
+            "/favicon.svg", "/favicon.ico", "/favicon-16x16.png", "/favicon-32x32.png", "/apple-touch-icon.png",
             ...["192", "512", "maskable"].map((id) => "/icons/lecture-" + id + ".png"),
           ];
           assets.push(...publicAssets);

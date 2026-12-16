@@ -76,5 +76,5 @@ test("missing media yields partial status and the cached library opens offline",
   await expect(page.getByText(/Partially available offline/)).toBeVisible();
   await context.setOffline(true);
   await page.goto("/");
-  await expect(page.getByText(/Introduction to Linear Regression/)).toBeVisible();
+  await expect(page.getByText(/Manually prepared flowchart demo/)).toBeVisible();
 });

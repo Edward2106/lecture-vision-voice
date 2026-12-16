@@ -58,12 +58,15 @@ export function Player({
   id,
   manifest,
   onOpenSettings,
+  resolveAsset,
 }: {
   id: string;
   manifest: PackManifest;
   onOpenSettings?: () => void;
+  resolveAsset?: (file: string) => string;
 }) {
   const { lecture, files, slides, sizes } = manifest;
+  const asset = useCallback((file: string) => resolveAsset ? resolveAsset(file) : packUrl(id, file), [id, resolveAsset]);
   const mediaRef = useRef<HTMLMediaElement | null>(null);
 
   const [videoCheck, setVideoCheck] = useState<Check>("checking");
@@ -144,7 +147,7 @@ export function Player({
     setCaptionsErrorKind(null);
     void (async () => {
       try {
-        const res = await fetch(packUrl(id, files.captions));
+        const res = await fetch(asset(files.captions));
         const text = await res.text();
         if (!res.ok || text.trimStart().startsWith("<")) throw new Error("missing");
         const r = parseVtt(text);
@@ -166,7 +169,7 @@ export function Player({
     return () => {
       live = false;
     };
-  }, [id, files.captions]);
+  }, [id, files.captions, asset]);
 
   // Media existence check: NEVER send any request (even HEAD) for the video file when lowBandwidth is true!
   useEffect(() => {
@@ -184,25 +187,25 @@ export function Player({
         };
       }
       setAudioCheck("checking");
-      void assetExists(packUrl(id, audioFile)).then((ok) => {
+      void assetExists(asset(audioFile)).then((ok) => {
         if (live) setAudioCheck(ok ? "present" : "missing");
       });
     } else {
       setAudioCheck("checking");
       setVideoCheck("checking");
       setVideoError(false);
-      void assetExists(packUrl(id, files.video)).then((ok) => {
+      void assetExists(asset(files.video)).then((ok) => {
         if (live) setVideoCheck(ok ? "present" : "missing");
       });
     }
     return () => {
       live = false;
     };
-  }, [id, files.video, files.audio, lowBandwidth, hydrated]);
+  }, [id, files.video, files.audio, lowBandwidth, hydrated, asset]);
 
   const captionsError =
     captionsErrorKind === "missing"
-      ? t("player.captionsMissing", { url: packUrl(id, files.captions) })
+      ? t("player.captionsMissing", { url: asset(files.captions) })
       : captionsErrorKind === "invalid"
         ? t("player.captionsInvalidVtt")
         : null;
@@ -234,7 +237,7 @@ export function Player({
     mode: settings.mode,
     level: settings.level,
     lang: lecture.lang,
-    resolveAudioUrl: (f) => packUrl(id, f),
+    resolveAudioUrl: (f) => asset(f),
     announce: announcer.say,
     cancelAnnouncements: announcer.cancel,
     onStatus: setStatus,
@@ -529,7 +532,7 @@ export function Player({
                   <>
                     <audio
                       ref={bindMedia}
-                      src={packUrl(id, files.audio)}
+                      src={asset(files.audio)}
                       preload="metadata"
                       muted={muted}
                       aria-label={t("player.audioAria", { title: lecture.title })}
@@ -556,7 +559,7 @@ export function Player({
                         <div className="mt-2 space-y-2">
                           {currentSlide.thumb && <img
                             key={currentSlide.thumb}
-                            src={packUrl(id, currentSlide.thumb)}
+                            src={asset(currentSlide.thumb)}
                             onError={e => { e.currentTarget.hidden = true; }}
                             alt={currentSlide.ocr_text ? "" : t("lowBw.thumbnail", {index:slideIdx+1})}
                             className="w-full rounded-sm border border-border"
@@ -600,13 +603,13 @@ export function Player({
                 {videoCheck === "checking" && <StatusNotice>{t("player.checkingVideo")}</StatusNotice>}
                 {(videoCheck === "missing" || videoError) && (
                   <ErrorNotice title={t("player.videoUnavailableTitle")}>
-                    <p>{t("player.videoUnavailableBody", { url: packUrl(id, files.video) })}</p>
+                    <p>{t("player.videoUnavailableBody", { url: asset(files.video) })}</p>
                   </ErrorNotice>
                 )}
                 {videoCheck === "present" && !videoError && (
                   <video
                     ref={bindMedia}
-                    src={packUrl(id, files.video)}
+                    src={asset(files.video)}
                     preload="metadata"
                     playsInline
                     muted={muted}
@@ -626,7 +629,7 @@ export function Player({
                     {cues && !captionsError && (
                       <track
                         kind="captions"
-                        src={packUrl(id, files.captions)}
+                        src={asset(files.captions)}
                         srcLang={lecture.lang}
                         label={t("player.captionsTrackLabel")}
                         ref={bindCaptionTrack}
@@ -877,7 +880,7 @@ export function Player({
                           <div className="w-20 shrink-0 space-y-1 pt-1">
                             {link.slide?.thumb && (
                               <img
-                                src={packUrl(id, link.slide.thumb)}
+                                src={asset(link.slide.thumb)}
                                 onError={(e) => {
                                   e.currentTarget.hidden = true;
                                 }}
@@ -986,7 +989,7 @@ export function Player({
                   {slides.map((s, i) => (
                     <li key={`${s.t}-${i}`} className="rounded-md border-2 border-border p-3">
                       {s.thumb && <img
-                        src={packUrl(id, s.thumb)}
+                        src={asset(s.thumb)}
                         onError={e => { e.currentTarget.hidden = true; }}
                         alt={s.ocr_text ? "" : t("lowBw.thumbnail", {index:i+1})}
                         className="w-full rounded-sm border border-border"

@@ -1,3 +1,4 @@
+import { BrandMark } from "@/components/BrandMark";
 import { OfflineUpdates } from "@/components/Offline";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -53,7 +54,9 @@ function ErrorBody({ reset }: ErrorComponentProps) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">{t("app.errorTitle")}</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          {t("app.errorTitle")}
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("app.errorBody")}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -90,14 +93,34 @@ function ErrorComponent(props: ErrorComponentProps) {
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
-      {name:"theme-color",content:"#192642"},
+      { name: "theme-color", content: "#192642" },
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "LectureSight" },
-      { name: "description", content: "An accessible lecture player that adds audio descriptions of on-screen visuals." },
+      {
+        name: "description",
+        content: "Accessible lecture player with audio descriptions and enhanced captions.",
+      },
       { property: "og:title", content: "LectureSight" },
-      { property: "og:description", content: "An accessible lecture player that adds audio descriptions of on-screen visuals." },
+      {
+        property: "og:description",
+        content: "Accessible lecture player with audio descriptions and enhanced captions.",
+      },
       { property: "og:type", content: "website" },
+      { name: "application-name", content: "LectureSight" },
+      { name: "apple-mobile-web-app-title", content: "LectureSight" },
+      {
+        property: "og:image",
+        content: "https://lecturesight.ngocky-2601.workers.dev/lecturesight-preview.png",
+      },
+      {
+        property: "og:image:alt",
+        content: "LectureSight ear and sound waves — audio descriptions and enhanced captions",
+      },
+      {
+        name: "twitter:image",
+        content: "https://lecturesight.ngocky-2601.workers.dev/lecturesight-preview.png",
+      },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
@@ -106,7 +129,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "alternate icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
+      { rel: "icon", href: "/favicon-16x16.png", type: "image/png", sizes: "16x16" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -156,7 +183,11 @@ function AppShell() {
       <div className="flex min-h-screen flex-col">
         <header className="border-b-2 border-border">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-4">
-            <Link to="/" className="text-2xl font-bold text-foreground">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 text-2xl font-bold text-foreground"
+            >
+              <BrandMark />
               {t("app.name")}
             </Link>
             <nav aria-label={t("nav.mainAria")}>
@@ -187,7 +218,11 @@ function AppShell() {
           </div>
         </footer>
       </div>
-      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} openerRef={settingsOpenerRef} />
+      <SettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        openerRef={settingsOpenerRef}
+      />
     </>
   );
 }
