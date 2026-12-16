@@ -11,6 +11,12 @@ The public playable example is manually prepared from original slides and synthe
 
 ---
 
+## Import your lecture packs
+
+Choose **Import Lecture Pack (.zip)** in the Library. Prepared pipeline packs stay on this browser/device, with no uploads, backend or runtime AI. Open, play and remove them under My Lectures. See the [local import guide and limits](docs/LOCAL_LECTURE_IMPORT.md). The complete manual demonstration is the primary built-in example; the incomplete `demo-mock` remains directly accessible only for development verification.
+
+The original LectureSight ear-and-sound-waves icon now appears in the header, browser favicon, Apple/PWA icons and social preview. Historical AI-use disclosure remains below.
+
 ## Table of Contents
 
 1. [The Problem](#the-problem)

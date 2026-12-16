@@ -1,0 +1,31 @@
+# Local lecture imports and original branding
+
+## For learners
+
+Open the Library, choose **Import Lecture Pack (.zip)**, then select a complete pipeline ZIP. The My Lectures section shows its title, duration, language, description count, license and stored size. Open it in the existing Watch player. Remove Lecture opens a confirmation dialog; cancellation restores focus. Duplicates are rejected by the source lecture ID: remove the old local copy before replacing it. Built-ins cannot be overwritten; imported routes use a separate random `local-<UUID>` identifier.
+
+The browser does not run AI on a raw MP4. Prepare an authorized video, open [the Colab notebook](../notebooks/build_pack_colab.ipynb), follow [the pipeline guide](pipeline.md), export a complete pack **including video**, download the ZIP, then import it. Enable an audio-description mode in Watch. English/Vietnamese settings apply to the interface, not to translation of lecture content.
+
+Files remain in IndexedDB on this browser/device. Nothing is uploaded or shared. The app makes its normal same-origin shell requests and existing Google Fonts requests, but does not transmit imported files or text. Original manifest JSON and every accepted archive asset, including attribution/license files, are retained. The lecture license remains the source license. Clearing site data, private-browsing restrictions or storage eviction can remove lectures; keep the original ZIP. Quota and transaction failures do not leave a partially listed lecture. Removal deletes its stored record, asset Blobs, summary and local description edits.
+
+Imported media uses lazily created Blob URLs, revoked on Watch unmount. No video URL is resolved or requested in audio-only mode. Descriptions, captions, linked transcript, slides, editing/export and existing settings share the same player. Unsupported browser codecs can still produce the existing unavailable-media notice even after container signature validation. Imported media is never put into public server paths or public pack caches. An installed/activated service worker caches the app shell and visited Watch route; the actual imported media stays in IndexedDB. Open the route online once before expecting a fresh offline reload.
+
+## Validation and limits
+
+Supported: standard non-encrypted ZIP with stored or DEFLATE entries, one root `manifest.json` or a single enclosing pack folder. Import the pack ZIP, not the full experiment/logs archive. Filenames must be safe ASCII relative paths with no traversal, drive prefixes, backslashes, URL encoding, query/hash, empty segments, duplicates, case collisions or file/directory conflicts. ZIP64, split/encrypted ZIPs, symlinks, unsupported methods/types, overlapping local entries, mismatched directory headers, CRC failures and malformed manifests are rejected.
+
+Limits: 250 MiB compressed; 512 MiB expanded total; 256 MiB per file; 2,048 directory entries; 2 MiB per text/JSON/SVG; maximum expansion of the greater of 1 MiB or 200 times compressed size per entry. Central-directory limits are checked before output allocation; actual DEFLATE output is checked in bounded chunks against declared sizes and total budget in a dedicated Worker. The compressed archive itself is read into bounded memory. Low-memory devices may need smaller packs; there is no claim of unlimited import capacity.
+
+All manifest-referenced files must exist and be nonempty, including optional assets when explicitly referenced. Existing TypeScript manifest and VTT parsers are reused; imports reject skipped malformed entries, invalid timestamps/IDs/types, empty captions and mismatched media signatures. Only video/audio/image formats used by the player and passive JSON/text/license files are stored. HTML and scripts are rejected. SVGs cannot contain active elements, event handlers, declarations, external references or CSS URLs. Imported strings are rendered as text, never injected HTML.
+
+## Branding
+
+The ear and two sound waves are original project vector geometry, drawn for this release rather than copied from a stock/company logo. Navy `#192642`, white and teal `#79e3d4` provide a fixed contrast tile; the inline header mark uses currentColor and is decorative (`aria-hidden`, nonfocusable) beside the wordmark. Forced-colors mode uses CanvasText. The artwork follows the project's CC BY 4.0 original-artwork terms; generator source follows Apache-2.0.
+
+`web/scripts/generate-branding.cjs` renders SVG, ICO (16/32 frames), 16/32 PNG, 180 Apple Touch Icon, 192/512 PWA PNGs, padded 512 maskable PNG and original 1200×630 social preview. Run it from web with the existing Playwright Chromium installation. No stock assets, model weights or external image downloads are used. Manifest, favicon links, metadata and header all use LectureSight. Historical Lovable/Codex assistance disclosures and required build integration remain intact. Build-time service-worker hashing includes the favicon, Apple and PWA bytes, invalidating the shell cache when the artwork changes. Actual installed icon presentation remains subject to the OS/browser and launcher refresh; automated checks do not substitute for physical iOS/Android installation.
+
+## Verification
+
+Python: 42 passed (using the existing FFmpeg path). Web unit, TypeScript, Chromium, production/PWA and final Cloudflare results are recorded in the release report and ignored local logs under `runs/github-release/import-*`. New tests cover valid root/folder ZIPs, unsafe paths/collisions, CRC corruption, oversized declared output, decompression size lies, invalid manifests, missing referenced assets, active SVG, captions/media validation, atomic rollback, duplicate ID handling, persistence, URL lifecycle, player scheduling, captions, slides, deletion, language/themes/forced colors, no uploads and offline reload. Automated axe scans cover tested states, not WCAG conformance.
+
+A real D3 Jaccard pack was separately imported and played only in an isolated localhost browser session. It survived reload, exposed one native track with 65 cues and made zero upload requests. No restricted screenshot, pack or archive enters the public build. This is integration verification, not a new inference/evaluation result.

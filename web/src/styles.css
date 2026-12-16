@@ -256,3 +256,5 @@ video::cue { font-size: var(--caption-font-size, 1rem); line-height: var(--capti
   a.bg-primary { color: LinkText; background: Canvas; border: 2px solid LinkText; }
   button.bg-primary { color: ButtonText; background: ButtonFace; border: 2px solid ButtonText; }
 }
+
+@media (forced-colors: active) { .brandmark { color: CanvasText; forced-color-adjust: auto; } }

@@ -240,6 +240,12 @@ export async function loadIndex() {
 }
 
 export async function loadPack(id: string) {
+  if (id.startsWith("local-")) {
+    const { isLocalPack, readLocalPack } = await import("./local-packs");
+    if (!isLocalPack(id)) return { ok: false as const, error: "Invalid local lecture identifier." };
+    try { const pack = await readLocalPack(id); return pack ? { ok: true as const, data: { manifest: pack.manifest, skipped: 0 } } : { ok: false as const, error: "Local lecture not found in this browser." }; }
+    catch { return { ok: false as const, error: "Browser storage is unavailable." }; }
+  }
   if (!/^[\w-]+$/.test(id)) return { ok: false as const, error: "Invalid pack identifier." };
   const r = await fetchJson(packUrl(id, "manifest.json"));
   return r.ok ? parseManifest(r.data) : r;
@@ -248,7 +254,8 @@ export async function loadPack(id: string) {
 /** True only when a real media file (not an HTML fallback page) exists at url. */
 export async function assetExists(url: string): Promise<boolean> {
   try {
-    const res = await fetch(url, { method: "HEAD" });
+    // Blob URLs support GET, not HEAD. This stays entirely inside the browser.
+    const res = await fetch(url, { method: url.startsWith("blob:") ? "GET" : "HEAD" });
     if (!res.ok) return false;
     const type = res.headers.get("content-type") ?? "";
     return !type.includes("text/html");

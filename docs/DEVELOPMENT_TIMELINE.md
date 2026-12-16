@@ -53,3 +53,6 @@ Final release preparation recorded on 16 December 2026 adds licensing distinctio
 
 
 Final handoff on 16 December 2026 adds the original manually prepared flowchart demo and local release commits with their actual system timestamps. Original commits remain intact. Public push and deployment are pending approval.
+
+
+Post-release improvement recorded at `2026-12-17T02:17:17+07:00` (local system time): browser-local lecture ZIP import, incomplete-fixture library cleanup and original ear branding. This work follows the first production release; it does not retroactively alter prototype or experiment dates. It is not being labeled post-event: compare the actual timestamp with the disclosed event cutoff. No original history was rewritten.

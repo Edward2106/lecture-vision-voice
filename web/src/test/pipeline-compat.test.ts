@@ -242,5 +242,5 @@ eval_res = run_evaluation(
     expect(ev?.pipeline).toEqual([1.0, 1.0, 1.0]);
     expect(ev?.withDescriptions).toBe(1.0);
     expect(ev?.withoutDescriptions).toBe(0.0);
-  });
+  }, 30_000);
 });

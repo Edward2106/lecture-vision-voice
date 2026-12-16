@@ -25,6 +25,10 @@ self.addEventListener("install", (event) =>
             ? /javascript/.test(type)
             : path.endsWith(".css")
               ? type.includes("text/css")
+              : path.endsWith(".svg")
+                ? type.includes("image/svg+xml")
+                : path.endsWith(".ico")
+                  ? /image\/(?:x-icon|vnd.microsoft.icon)/.test(type)
               : path.endsWith(".png")
                 ? type.includes("image/png")
                 : type.includes("json");
