@@ -1,4 +1,4 @@
-﻿# Phase C3.3 pipeline improvements
+# Phase C3.3 pipeline improvements
 
 ## Changes tied to observed failures
 

@@ -1,0 +1,48 @@
+# Report archive
+
+These reports preserve the original experimental and verification checkpoints. Older pending/blocked entries describe their dates and are superseded by later release records. Numerical results and methodological limitations have not been rewritten. Current entry points: [architecture](../architecture.md), [pipeline](../pipeline.md), [evaluation](../evaluation.md), [accessibility](../accessibility.md), [licensing](../THIRD_PARTY_LICENSES.md), [timeline](../DEVELOPMENT_TIMELINE.md).
+
+Start with [independent evaluation](PHASE_D4_EVALUATION_REPORT.md), [licensing audit](FINAL_LICENSE_AUDIT.md), [local import verification](LOCAL_IMPORT_RELEASE_REPORT.md), [import guide](LOCAL_LECTURE_IMPORT.md) and [manual-demo provenance](MANUAL_DEMO_PROVENANCE.md). The Devpost draft and demo script remain preparation materials, not submitted artifacts.
+
+## Preserved documents
+
+- [Repository and README cleanup](REPOSITORY_CLEANUP_REPORT.md)
+- [Accessibility Checklist & Verification Scope](a11y-checklist.md)
+- [Deaf & Hard-of-Hearing Captioning and Slide-Linked Transcript Report](CAPTIONS_REPORT.md)
+- [LectureSight Repository Cleanup Plan (Step 0 Audit)](CLEANUP_PLAN.md)
+- [LectureSight Repository Cleanup & Submission Readiness Report](CLEANUP_REPORT.md)
+- [Google Colab Notebook Repair & End-to-End Readiness Report](COLAB_FIX_REPORT.md)
+- [LectureSight Colab execution and artifact recovery](COLAB_LIVE_EXECUTION_REPORT.md)
+- [Demo script](DEMO_VIDEO_SCRIPT.md)
+- [Third-Party Dependency Licenses](DEPENDENCY_LICENSE_INVENTORY.md)
+- [Production deployment](DEPLOYMENT_GUIDE.md)
+- [LectureSight](DEVPOST_SUBMISSION.md)
+- [Final local release handoff](FINAL_GIT_HANDOFF.md)
+- [Final licensing audit](FINAL_LICENSE_AUDIT.md)
+- [Project report](FINAL_PROJECT_REPORT.md)
+- [Final release progress](FINAL_RELEASE_PROGRESS.md)
+- [Submission checklist](FINAL_SUBMISSION_CHECKLIST.md)
+- [Licensing of Code, Documentation, and Media Assets](LICENSES.md)
+- [Known Limitations & Caveats](limitations.md)
+- [Local import and branding release verification](LOCAL_IMPORT_RELEASE_REPORT.md)
+- [Local lecture imports and original branding](LOCAL_LECTURE_IMPORT.md)
+- [Original manual demo provenance](MANUAL_DEMO_PROVENANCE.md)
+- [LectureSight Phase 2 Verification & Repair Report](phase2-verification-report.md)
+- [Phase 3 recovery](phase3-progress.md)
+- [LectureSight Phase 3 verification](phase3-verification-report.md)
+- [Phase B integration and functional verification](PHASE_B_INTEGRATION_REPORT.md)
+- [Phase C1 annotation preparation](PHASE_C1_ANNOTATION_REPORT.md)
+- [Phase C exploratory evaluation](PHASE_C2_EXPLORATORY_REPORT.md)
+- [Phase C3.3 error analysis](PHASE_C3_ERROR_ANALYSIS.md)
+- [Phase C3.3 pipeline improvements](PHASE_C3_IMPROVEMENT_REPORT.md)
+- [Phase D1 source acquisition and rights review](PHASE_D1_SOURCE_REPORT.md)
+- [Phase D2 data preparation and freeze](PHASE_D2_DATA_PREPARATION_REPORT.md)
+- [D3 controlled experiments](PHASE_D3_EXPERIMENT_REPORT.md)
+- [Independent error analysis](PHASE_D4_ERROR_ANALYSIS.md)
+- [Independent exploratory evaluation](PHASE_D4_EVALUATION_REPORT.md)
+- [Private licensing checkpoint](PHASE_D_LICENSE_REVIEW.md)
+- [Private product integration](PHASE_E1_PRODUCT_INTEGRATION_REPORT.md)
+- [Final verification](PHASE_E2_FINAL_VERIFICATION_REPORT.md)
+- [LectureSight Offline Pipeline & Evaluation Report](PIPELINE_REPORT.md)
+- [Final release readiness](RELEASE_READINESS_REPORT.md)
+- [Automated Test & Verification Log](test-log.md)

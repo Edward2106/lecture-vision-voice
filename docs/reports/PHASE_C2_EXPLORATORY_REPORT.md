@@ -1,4 +1,4 @@
-﻿# Phase C exploratory evaluation
+# Phase C exploratory evaluation
 
 **Exploratory evaluation completed for temporal detection and baseline captions.** The run uses one private 187.354-second excerpt. Formal human-gold Steps 11 and 12 remain pending. No human-gold loader, production pack, model prompt or evaluation threshold was changed.
 

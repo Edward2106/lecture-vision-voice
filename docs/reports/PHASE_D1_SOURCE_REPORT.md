@@ -1,4 +1,4 @@
-﻿# Phase D1 source acquisition and rights review
+# Phase D1 source acquisition and rights review
 
 **16 December 2026 · PASS for private research acquisition. Public demonstration rights remain under review.**
 

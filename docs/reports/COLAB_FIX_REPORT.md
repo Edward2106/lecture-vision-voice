@@ -10,7 +10,7 @@
 
 ## 1. Confirmed Root Cause of `ModuleNotFoundError: No module named 'pipeline'`
 
-Auditing the local repository, `git ls-remote --heads origin`, `origin/main` vs. `origin/pipeline`, and every cell of the prior [notebooks/build_pack_colab.ipynb](../notebooks/build_pack_colab.ipynb) confirmed **four compounding causes**:
+Auditing the local repository, `git ls-remote --heads origin`, `origin/main` vs. `origin/pipeline`, and every cell of the prior [notebooks/build_pack_colab.ipynb](../../notebooks/build_pack_colab.ipynb) confirmed **four compounding causes**:
 
 1. **Cloned default `origin/main` (`1dec978`), which contains no `pipeline/` module:**
    - Cell 2 previously executed `!git clone {REPO_URL} lecture-vision-voice` with **no `--branch` argument**.
@@ -30,15 +30,15 @@ Auditing the local repository, `git ls-remote --heads origin`, `origin/main` vs.
 
 | File | Action | Purpose |
 | --- | --- | --- |
-| [pipeline/colab_runtime.py](../pipeline/colab_runtime.py) | **Added** | Canonical repository bootstrap (Modes A/B/C), Zip-Slip/symlink/`.env`-safe archive extractor, `sys.path` + `cwd` activator & import smoke test, standalone Linux x86_64 Piper CLI installer for Python 3.12+, `ffprobe` stream/duration video validator, pre-build preflight checks, post-build pack validator, and T4 GPU memory release helper. |
-| [notebooks/build_pack_colab.ipynb](../notebooks/build_pack_colab.ipynb) | **Modified** | Rebuilt into a clean 12-step guarded workflow (25 cells: overview + 12 paired Markdown/code steps), AST-verified and stripped of all outputs and execution counts. |
-| [pipeline/requirements.txt](../pipeline/requirements.txt) | **Modified** | Added PEP 508 environment marker `piper-tts==1.2.0; python_version < "3.12"` so `pip install -r pipeline/requirements.txt` succeeds cleanly on Colab Python 3.12 while Step 4 installs the standalone `rhasspy/piper` Linux x86_64 binary invoked natively by `PiperTTS`. |
-| [pipeline/tts.py](../pipeline/tts.py) | **Modified** | Verified presence of the required `<voice>.onnx.json` sidecar alongside `<voice>.onnx` and added `.unload()`. |
-| [pipeline/asr.py](../pipeline/asr.py), [pipeline/llm.py](../pipeline/llm.py), [pipeline/ocr.py](../pipeline/ocr.py) | **Modified** | Added `.unload()` methods on `FasterWhisperASR`, `CachedASRWrapper`, `HuggingFaceTransformersLLM`, `HuggingFaceTransformersVLM`, `CachedLoggedLLM`, `CachedLoggedVLM`, and OCR engines. |
-| [pipeline/orchestrator.py](../pipeline/orchestrator.py), [eval/runner.py](../eval/runner.py) | **Modified** | Added stage-boundary `release_device_memory(...)` calls so OCR, Whisper ASR, Qwen2.5-3B LLM, optional Qwen2-VL-2B VLM, and Piper TTS never accumulate simultaneously in Colab T4 VRAM. |
-| [tests/test_colab_notebook_workflow.py](../tests/test_colab_notebook_workflow.py) | **Added** | Regression suite covering missing repo/branch refusal, wrong root/CWD, secret-safe failed import diagnostics, Zip-Slip/symlink/`.env` archive rejection, idempotent Step 2 re-execution, `ffprobe` video validation, mock-pack protection, post-build pack verification, 12-step cell order & prerequisite guards, eval refusals, and `.unload()` calls. |
-| [docs/pipeline.md](pipeline.md) | **Modified** | Updated Section 5 (*Running on Google Colab*) to match the 12-step workflow and Mode A/B/C bootstrap. |
-| `docs/COLAB_FIX_REPORT.md` | **Added** | This root-cause, verification, and execution readiness report. |
+| [pipeline/colab_runtime.py](../../pipeline/colab_runtime.py) | **Added** | Canonical repository bootstrap (Modes A/B/C), Zip-Slip/symlink/`.env`-safe archive extractor, `sys.path` + `cwd` activator & import smoke test, standalone Linux x86_64 Piper CLI installer for Python 3.12+, `ffprobe` stream/duration video validator, pre-build preflight checks, post-build pack validator, and T4 GPU memory release helper. |
+| [notebooks/build_pack_colab.ipynb](../../notebooks/build_pack_colab.ipynb) | **Modified** | Rebuilt into a clean 12-step guarded workflow (25 cells: overview + 12 paired Markdown/code steps), AST-verified and stripped of all outputs and execution counts. |
+| [pipeline/requirements.txt](../../pipeline/requirements.txt) | **Modified** | Added PEP 508 environment marker `piper-tts==1.2.0; python_version < "3.12"` so `pip install -r pipeline/requirements.txt` succeeds cleanly on Colab Python 3.12 while Step 4 installs the standalone `rhasspy/piper` Linux x86_64 binary invoked natively by `PiperTTS`. |
+| [pipeline/tts.py](../../pipeline/tts.py) | **Modified** | Verified presence of the required `<voice>.onnx.json` sidecar alongside `<voice>.onnx` and added `.unload()`. |
+| [pipeline/asr.py](../../pipeline/asr.py), [pipeline/llm.py](../../pipeline/llm.py), [pipeline/ocr.py](../../pipeline/ocr.py) | **Modified** | Added `.unload()` methods on `FasterWhisperASR`, `CachedASRWrapper`, `HuggingFaceTransformersLLM`, `HuggingFaceTransformersVLM`, `CachedLoggedLLM`, `CachedLoggedVLM`, and OCR engines. |
+| [pipeline/orchestrator.py](../../pipeline/orchestrator.py), [eval/runner.py](../../eval/runner.py) | **Modified** | Added stage-boundary `release_device_memory(...)` calls so OCR, Whisper ASR, Qwen2.5-3B LLM, optional Qwen2-VL-2B VLM, and Piper TTS never accumulate simultaneously in Colab T4 VRAM. |
+| [tests/test_colab_notebook_workflow.py](../../tests/test_colab_notebook_workflow.py) | **Added** | Regression suite covering missing repo/branch refusal, wrong root/CWD, secret-safe failed import diagnostics, Zip-Slip/symlink/`.env` archive rejection, idempotent Step 2 re-execution, `ffprobe` video validation, mock-pack protection, post-build pack verification, 12-step cell order & prerequisite guards, eval refusals, and `.unload()` calls. |
+| [docs/pipeline.md](../pipeline.md) | **Modified** | Updated Section 5 (*Running on Google Colab*) to match the 12-step workflow and Mode A/B/C bootstrap. |
+| `docs/reports/COLAB_FIX_REPORT.md` | **Added** | This root-cause, verification, and execution readiness report. |
 
 Unchanged and verified via `git diff captions -- web/public/packs eval/gold eval/results`:
 - `web/public/packs/demo-mock/` (including `"mock": true` and its `MOCK DATA` banner), `web/public/packs/index.json`, `eval/gold/EXAMPLE_TEMPLATE.json`, `eval/results/.gitkeep`, and the entire `web/` application source and lockfile.

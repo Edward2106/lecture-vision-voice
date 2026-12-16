@@ -1,6 +1,12 @@
 # LectureSight Offline Pipeline & Evaluation Guide
 
-The LectureSight offline pipeline (`pipeline/`) converts a lecture video into a validated static lecture pack (`manifest.json`, `captions.vtt`, `slides/*.jpg`, `audio/desc_*.wav`, and optional `lecture-audio.wav`) played by the zero-AI web application (`web/`). The companion `eval/` package computes honest, reproducible offline metrics against human-annotated gold files.
+The LectureSight offline pipeline (`pipeline/`) converts a lecture video into a validated static lecture pack (`manifest.json`, `captions.vtt`, `slides/*.jpg`, `audio/desc_*.wav`, and optional `lecture-audio.wav`) played by the zero-AI web application (`web/`). The companion `eval/` package supports evaluation against verified human gold. Existing exploratory findings and their separate reference provenance are summarized in [evaluation.md](evaluation.md).
+
+## Current source and player workflow
+
+The current public branch is `main`. The notebook retains older bootstrap defaults; before its bootstrap cell, set `LECTURESIGHT_SOURCE_MODE=github` and `LECTURESIGHT_REPO_BRANCH=main` through environment variables or the notebook's supported configuration. Do not silently use a missing historical branch. The source archive alternative remains available for offline recovery.
+
+For a browser-importable complete ZIP, set `COPY_VIDEO_INTO_PACK = True` in the notebook. For the CLI use the existing `--copy-video` build option. Download the generated pack and choose Import Lecture Pack in the Library. Do not copy private research packs into public assets. See [import requirements](reports/LOCAL_LECTURE_IMPORT.md), [architecture](architecture.md) and [evaluation status](evaluation.md).
 
 ---
 

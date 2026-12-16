@@ -8,7 +8,7 @@ All nine tasks met their automated acceptance criteria. Vitest passed 83 tests i
 
 Phase 2 was verified at `e8e1241`. At the first handover, HEAD was `f97740a` and the index was empty. The working tree contained changes to the fixture generator, Player, pack parser, pack types and generated route tree, plus two untracked low-bandwidth files. The baseline was 59 passed, 1 failed. A video HEAD request preceded preference hydration. Typecheck and build passed. Baseline Chromium passed 2 of 3 tests, with a development navigation interrupting the remaining test.
 
-At final resumption, HEAD was `09e7ee9`, with no staged changes. The working tree held pending verification fixes and two new files, the production accessibility matrix and Evidence component. Existing work was retained. The generated route tree had no substantive Git diff. The final application and tests are in `72b5a25`. The following documentation-only commit records this report and tracker. Its exact identifier is available with `git log -1 --format="%h %s" -- docs/phase3-verification-report.md`.
+At final resumption, HEAD was `09e7ee9`, with no staged changes. The working tree held pending verification fixes and two new files, the production accessibility matrix and Evidence component. Existing work was retained. The generated route tree had no substantive Git diff. The final application and tests are in `72b5a25`. The following documentation-only commit records this report and tracker. Its exact identifier is available with `git log -1 --format="%h %s" -- docs/reports/phase3-verification-report.md`.
 
 | Task | Status | Evidence |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ Relative to the initial Phase 3 handover at `f97740a`, the application, document
 
 ```text
 README.md
-docs/phase3-progress.md
+docs/reports/phase3-progress.md
 e2e-production/accessibility.spec.ts
 e2e-production/offline.spec.ts
 e2e/phase2.spec.ts
@@ -122,5 +122,5 @@ src/test/offline.test.ts
 src/test/setup.ts
 src/types/pack.ts
 vite.config.ts
-docs/phase3-verification-report.md
+docs/reports/phase3-verification-report.md
 ```

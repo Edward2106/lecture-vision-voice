@@ -18,7 +18,7 @@
   4. `e14ac6d` — `chore(config): update .gitignore and add .env.example, .editorconfig, and CI workflow`
   5. `95ee035` — `docs(legal): add Apache-2.0 LICENSE, NOTICE, CREDITS, THIRD_PARTY_LICENSES, AI_USAGE, and governance docs`
   6. `5a31648` — `docs: rewrite README.md and add consolidated architecture, schema, a11y, test, and limitations guides`
-  7. *(Final commit recording this `docs/CLEANUP_REPORT.md` and `THIRD_PARTY_LICENSES.md` link normalization; inspect exact hash via `git log -1 --oneline`)*
+  7. *(Final commit recording this `docs/reports/CLEANUP_REPORT.md` and `docs/reports/DEPENDENCY_LICENSE_INVENTORY.md` link normalization; inspect exact hash via `git log -1 --oneline`)*
 
 ---
 
@@ -29,7 +29,7 @@
 | Metric | Before Cleanup (`ac66493`) | After Cleanup (`repo-cleanup`) | Change |
 | --- | ---: | ---: | --- |
 | **Tracked files** | `133` | `106` | `-27` net (`-47` boilerplate deleted, `+20` legal/CI/config/docs added) |
-| **Tracked source bytes** | `779,297` B (~761.0 KiB) | ~`811` KiB | Includes 526-package `THIRD_PARTY_LICENSES.md` (~58 KiB) & full Apache-2.0 `LICENSE` (~11 KiB) |
+| **Tracked source bytes** | `779,297` B (~761.0 KiB) | ~`811` KiB | Includes 526-package `docs/reports/DEPENDENCY_LICENSE_INVENTORY.md` (~58 KiB) & full Apache-2.0 `LICENSE` (~11 KiB) |
 | **Production CSS bundle (`styles-*.css`)** | `77.51` kB (`13.46` kB gzip) | `30.45` kB (`6.60` kB gzip) | **-60.7% smaller** after removing 43 unreferenced template UI components |
 | **Largest tracked file** | `bun.lock` (`165,985` B) | `web/bun.lock` (`165,985` B) | Well under 5 MB and GitHub's 100 MB limit |
 
@@ -54,8 +54,8 @@ lecture-vision-voice/
 ├── README.md
 ├── LICENSE
 ├── NOTICE
-├── CREDITS.md
-├── THIRD_PARTY_LICENSES.md
+├── docs/THIRD_PARTY_LICENSES.md
+├── docs/reports/DEPENDENCY_LICENSE_INVENTORY.md
 ├── AI_USAGE.md
 ├── CONTRIBUTING.md
 ├── CODE_OF_CONDUCT.md
@@ -184,7 +184,7 @@ All web application files were moved from the repository root into `web/`:
 
 ## 5. Licensing & Provenance Summary
 
-- **Added files:** `LICENSE` (unmodified Apache License 2.0), `NOTICE`, `CREDITS.md`, `THIRD_PARTY_LICENSES.md`, `docs/LICENSES.md`, `AI_USAGE.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`.
+- **Added files:** `LICENSE` (unmodified Apache License 2.0), `NOTICE`, `docs/THIRD_PARTY_LICENSES.md`, `docs/reports/DEPENDENCY_LICENSE_INVENTORY.md`, `docs/THIRD_PARTY_LICENSES.md`, `AI_USAGE.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md`.
 - **Dependency license audit (`526` installed packages in `web/node_modules/`):**
   - Permissive licenses (`521` packages): `MIT` (444), `ISC` (27), `Apache-2.0` (25), `BSD-2-Clause` (10), `BSD-3-Clause` (9), `BlueOak-1.0.0` (2), `0BSD` (1), `MIT AND ISC` (1), `Python-2.0` (1), `Unlicense` (1).
   - Attribution data (`1` package): `CC-BY-4.0` (`caniuse-lite`, build-time browser compatibility table).
@@ -202,7 +202,7 @@ All web application files were moved from the repository root into `web/`:
 
 - **API keys, tokens, `.env` files, credentials, student records, personal emails/phones, private Colab/Drive URLs:** **None found** in the working tree or anywhere in Git history (`git log --all -p`). No secret revocation or Git history rewrite is required.
 - **Non-secret items noted for owner review:**
-  1. `docs/phase2-verification-report.md` (committed on local unpushed branches `phase2-verification` / `phase3` / `repo-cleanup`) contains the local Windows checkout directory path `C:\Users\Ken\Downloads\lecture-vision-voice` and `file:///c:/Users/Ken/...` links. Left unedited per Step 1 rules (*"do not edit their factual content"*).
+  1. `docs/reports/phase2-verification-report.md` (committed on local unpushed branches `phase2-verification` / `phase3` / `repo-cleanup`) contains the local Windows checkout directory path `C:\Users\Ken\Downloads\lecture-vision-voice` and `file:///c:/Users/Ken/...` links. Left unedited per Step 1 rules (*"do not edit their factual content"*).
   2. Historical commits `160ce3c` and `1dec978` on `origin/main` contained the standard public Lovable template project URL `https://lovable.dev/projects/67993a3a-47f8-4adc-aea1-b9463c6c1802` and preview URL `https://lecture-vision-voice.lovable.app` (already removed from current `README.md`).
 
 ---
@@ -211,15 +211,15 @@ All web application files were moved from the repository root into `web/`:
 
 Before pushing or submitting to Ryze Hacks 2026 / Devpost, please review and decide on the following items:
 
-1. **Owner name & year placeholder:** Replace `[YOUR FULL NAME]` (and confirm `2026`) in [NOTICE](../NOTICE), [docs/LICENSES.md](LICENSES.md), and [AI_USAGE.md](../README.md#ai-use-contribution-and-security). (Optional: add `CITATION.cff` once legal author names are finalized.)
-2. **License confirmation:** Confirm **Apache-2.0** for source code (versus MIT) and **CC BY 4.0** as your default license for documentation and self-created demo/evaluation data ([docs/LICENSES.md](LICENSES.md)).
-3. **Contact email placeholders:** Fill in `[INSERT CONTACT EMAIL]` in [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) and `[INSERT SECURITY CONTACT EMAIL]` in [SECURITY.md](../README.md#ai-use-contribution-and-security).
-4. **Devpost URL & Screenshots:** Replace the `<!-- TODO -->` comments in [README.md](../README.md) with your public Devpost submission link and real UI screenshots (with descriptive alt text) if desired.
-5. **Offline pipeline notebook, models & evaluation results:** If you wish to include the Google Colab notebook (`notebooks/`), Python pipeline (`pipeline/`), or real `web/public/packs/evidence.json` in this repository, strip notebook outputs first (`nbstripout`), verify zero hardcoded keys/Drive IDs, and fill in exact offline ASR/OCR/VLM/TTS model names and licenses in [CREDITS.md](../CREDITS.md) and [AI_USAGE.md](../README.md#ai-use-contribution-and-security).
-6. **Optional dependency pruning (`web/package.json` + `web/bun.lock`):** If you want to remove the 36 unused template packages from `web/package.json` and regenerate `web/bun.lock` (plus optionally rename `"name": "tanstack_start_ts"` to `"lecturesight-web"`), run `bun remove ...` inside `web/` and regenerate `THIRD_PARTY_LICENSES.md`.
+1. **Owner name & year placeholder:** Replace `[YOUR FULL NAME]` (and confirm `2026`) in [NOTICE](../../NOTICE), [docs/THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md), and [AI_USAGE.md](../../README.md#accessibility-and-privacy). (Optional: add `CITATION.cff` once legal author names are finalized.)
+2. **License confirmation:** Confirm **Apache-2.0** for source code (versus MIT) and **CC BY 4.0** as your default license for documentation and self-created demo/evaluation data ([docs/THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md)).
+3. **Contact email placeholders:** Fill in `[INSERT CONTACT EMAIL]` in [CODE_OF_CONDUCT.md](https://github.com/Edward2106/lecture-vision-voice/blob/2ccb01e142d818598ace8a593426c43dd01a7ab8/CODE_OF_CONDUCT.md) and `[INSERT SECURITY CONTACT EMAIL]` in [SECURITY.md](../../README.md#accessibility-and-privacy).
+4. **Devpost URL & Screenshots:** Replace the `<!-- TODO -->` comments in [README.md](../../README.md) with your public Devpost submission link and real UI screenshots (with descriptive alt text) if desired.
+5. **Offline pipeline notebook, models & evaluation results:** If you wish to include the Google Colab notebook (`notebooks/`), Python pipeline (`pipeline/`), or real `web/public/packs/evidence.json` in this repository, strip notebook outputs first (`nbstripout`), verify zero hardcoded keys/Drive IDs, and fill in exact offline ASR/OCR/VLM/TTS model names and licenses in [docs/THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md) and [AI_USAGE.md](../../README.md#accessibility-and-privacy).
+6. **Optional dependency pruning (`web/package.json` + `web/bun.lock`):** If you want to remove the 36 unused template packages from `web/package.json` and regenerate `web/bun.lock` (plus optionally rename `"name": "tanstack_start_ts"` to `"lecturesight-web"`), run `bun remove ...` inside `web/` and regenerate `docs/reports/DEPENDENCY_LICENSE_INVENTORY.md`.
 7. **Housekeeping & provenance choices:**
-   - Confirm whether to keep `AGENTS.md` and `docs/phase3-progress.md` in the public repository.
-   - Decide whether to replace `C:\Users\Ken\...` / `file:///c:/Users/Ken/...` in `docs/phase2-verification-report.md` with repo-relative links before pushing.
+   - Confirm whether to keep `AGENTS.md` and `docs/reports/phase3-progress.md` in the public repository.
+   - Decide whether to replace `C:\Users\Ken\...` / `file:///c:/Users/Ken/...` in `docs/reports/phase2-verification-report.md` with repo-relative links before pushing.
    - Confirm or replace template `web/public/favicon.ico` with an icon generated from `web/public/icons/lecture-192.png`.
    - Note that moving the web app into `web/` adopts the monorepo submission layout; if you still need automatic two-way sync with the hosted Lovable editor, Lovable expects `package.json` at the repository root.
 
