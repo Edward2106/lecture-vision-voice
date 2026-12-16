@@ -182,3 +182,7 @@ To evaluate whether slide-derived ASR term biasing improves caption accuracy on 
 4. **Silence starvation in fast lectures:** Rapid speakers leave few pauses `>= 1.5–2.5 s`; `placement.py` safely assigns `placement: "pause"` rather than talking over the lecturer, increasing playback duration in *Pause and describe* mode.
 5. **TTS math pronunciation:** Piper TTS speaks expanded ASCII words accurately (`"beta zero"`), but unexpanded raw symbols that slip past `describe.py` may be pronounced awkwardly.
 6. **QA proxy ceiling/floor effects:** Multiple-choice QA accuracy by an LLM at `temperature=0` can guess options from prior domain knowledge despite the system prompt forbidding outside knowledge; always inspect `speech_only` vs `slide_only` subsets and treat QA proxy numbers strictly as an offline sanity check, not learner comprehension.
+
+## Release preparation, 16 December 2026
+
+C3.3 modifications are documented in PHASE_C3_IMPROVEMENT_REPORT.md. Frozen D2 source hashes bind the planned independent comparison. Four validated local D3 archives are still outstanding.

@@ -82,3 +82,13 @@ The offline pack-generation pipeline runs strictly ahead of time (locally or on 
 - **Mock demo pack (`web/public/packs/demo-mock/`):** Project-created illustrative fixture (`manifest.json` and three SVG diagrams `slides/s1.svg`–`slides/s3.svg`) marked `"mock": true` and licensed under **CC BY 4.0** by the project owner (see [docs/LICENSES.md](docs/LICENSES.md)). Ships without third-party video or audio files.
 - **Synthetic E2E test fixtures (`web/scripts/generate-test-fixtures.mjs`):** Procedurally generates short sine-wave PCM `.wav` tones, WebVTT cues, and an SVG slide into gitignored `web/test-fixtures/synthetic-pack/` during automated browser tests.
 - **Application icons (`web/public/icons/lecture-*.png`, `web/public/favicon.ico`):** Project PWA icons and scaffold favicon (see [docs/LICENSES.md](docs/LICENSES.md)).
+
+## Release preparation, 16 December 2026
+
+Qwen2.5-3B-Instruct upstream identifies qwen-research. The en_US-lessac-medium MODEL_CARD links a separate Lessac research-data license. Redistribution of exact weights and generated voice output remains to be verified. Source links are https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/main/LICENSE and https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/lessac/medium/MODEL_CARD .
+
+
+Final correction and component-specific decisions are in docs/FINAL_LICENSE_AUDIT.md. The prior claim that dataset terms necessarily cover all synthesized WAVs was broader than the available evidence. Exact voice provenance remains unresolved.
+
+
+Final release audit — the public Evidence page now includes only aggregate experimental results with visible exploratory and AI-assisted reference labels. Complete real lecture packs remain private pending the asset and voice decisions in docs/FINAL_LICENSE_AUDIT.md. The public demo keeps its visible mock label.

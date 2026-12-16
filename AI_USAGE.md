@@ -53,3 +53,10 @@ Verified from the repository's Git commit log and verification reports ([docs/ph
 
 - Every feature phase underwent automated unit testing (`84` Vitest tests + `24` Python `pytest` tests), strict TypeScript checking, production Nitro builds, and real-browser Chromium Playwright + `@axe-core/playwright` verification (`12` E2E tests across dev and offline production configurations).
 - Final review of all code, translations, licensing choices, and real lecture packs remains the responsibility of the project owner (`[YOUR FULL NAME]`). Automated checks do not substitute for manual testing with screen readers (NVDA, JAWS, VoiceOver, TalkBack) or evaluation with blind and low-vision learners.
+
+## Release preparation, 16 December 2026
+
+Final review uses AI-assisted, explicitly unverified reference candidates. Independent comparison remains pending. Public claims must retain the provenance and limitations in docs/DEVPOST_SUBMISSION.md.
+
+
+Final release audit — the public Evidence page now includes only aggregate experimental results with visible exploratory and AI-assisted reference labels. Complete real lecture packs remain private pending the asset and voice decisions in docs/FINAL_LICENSE_AUDIT.md. The public demo keeps its visible mock label.

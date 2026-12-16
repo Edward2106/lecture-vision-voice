@@ -39,3 +39,7 @@ This log summarizes the automated verification suites included in `web/` and lin
 - [Phase 3 Recovery Progress Log](phase3-progress.md)
 - [Repository Cleanup & Submission Verification Report](CLEANUP_REPORT.md)
 - [Offline Pipeline & Evaluation Implementation Report](PIPELINE_REPORT.md)
+
+## Release preparation, 16 December 2026
+
+16 December 2026 verification passed 42 pytest, 86 Vitest, 6 development Chromium on retry and 6 production Chromium with NITRO_PRESET=node-server. TypeScript and both production presets compiled. Default Cloudflare output requires its generated preview adapter. Detailed limits are in PHASE_E2_FINAL_VERIFICATION_REPORT.md.

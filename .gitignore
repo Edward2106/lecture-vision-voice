@@ -95,3 +95,14 @@ Desktop.ini
 *.sln
 *.sw?
 *~
+
+# Private Colab research exports, including the generic ID used in this run
+cs50-private-*.zip
+cs50-binary-search-excerpt_pack.zip
+cs50-binary-search-excerpt/
+sample-lecture_pack.zip
+/public/packs/sample-lecture/
+/web/public/packs/sample-lecture/
+
+# Local source recovery archive
+/lecturesight-src-d9ec1b7.zip

@@ -32,3 +32,7 @@ Instead, report vulnerabilities privately:
 3. Potential impact on users (such as arbitrary script execution, origin escape, or unexpected third-party requests).
 
 We aim to acknowledge reports within **7 days** and coordinate disclosure once a fix is verified.
+
+## Release preparation, 16 December 2026
+
+A limited credential-pattern scan of the working tree and 39 reachable Git commits returned zero matches on 16 December 2026. This scope excludes external accounts and ignored private research data. See runs/final-release/scan.json locally.

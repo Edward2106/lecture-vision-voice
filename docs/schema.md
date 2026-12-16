@@ -123,3 +123,7 @@ export interface EvidenceReportV1 {
 
 - When `/packs/evidence.json` returns `404` or an SPA HTML fallback, `/evidence` displays *"No evaluation data yet"* without fabricating numbers.
 - Rates outside `[0, 1]` or non-integer counts are rejected per field so valid sibling metrics remain readable while invalid sections show an accessible unavailable state.
+
+## Release preparation, 16 December 2026
+
+Candidate references under ignored runs/phase-d retain template=true. No human verification is implied by passing structural validation. Existing production-pack schema remains in effect.

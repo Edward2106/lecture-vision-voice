@@ -25,3 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Evaluation evidence viewer** (`evidence.ts`, `Evidence.tsx`): validates optional `/packs/evidence.json` (`schema_version: 1`) and renders accessible captioned comparison tables and bars without fabricating metrics when absent (`6bd327d`, `72b5a25`).
 - **Installable PWA & offline pack caching** (`manifest.webmanifest`, `offline-worker.js`, `offline.ts`, `Offline.tsx`): versioned production service worker caching the app shell and per-pack manifest, captions, slides, description audio, and audio-only lecture files with HTTP byte-range playback support (`bfecbd1`, `72b5a25`).
 - **Automated accessibility & playback verification suites**: 83 Vitest unit/component tests and 12 Chromium Playwright + `@axe-core/playwright` tests across dev and Nitro production servers (`c8c1890`, `e8e1241`, `72b5a25`, `ac66493`).
+
+## Release preparation, 16 December 2026
+
+16 December 2026 local release preparation added verified test evidence, prototype timeline and submission drafts. D3 recovery and D4 remain pending. These changes are uncommitted.

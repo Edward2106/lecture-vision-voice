@@ -443,3 +443,14 @@ Read the full disclosure in [AI_USAGE.md](AI_USAGE.md).
 - Bonnie Shaver-Troup and Thomas Jockin for the **Lexend** typeface.
 - The open-source maintainers of **React**, **TanStack**, **Nitro**, **Vite**, **Tailwind CSS**, **Radix UI**, **shadcn/ui**, **Lucide**, **Vitest**, **Playwright**, and **Deque axe-core**.
 - The **Ryze Hacks 2026** organizers and Accessible Education track mentors.
+
+## Release preparation, 16 December 2026
+
+Current release preparation and test evidence are in docs/FINAL_PROJECT_REPORT.md and docs/PHASE_E2_FINAL_VERIFICATION_REPORT.md. Independent D3/D4 results remain pending. See docs/DEVELOPMENT_TIMELINE.md for prototype disclosure.
+
+
+Final release audit — the public Evidence page now includes only aggregate experimental results with visible exploratory and AI-assisted reference labels. Complete real lecture packs remain private pending the asset and voice decisions in docs/FINAL_LICENSE_AUDIT.md. The public demo keeps its visible mock label.
+
+
+## Public manual demonstration
+The new 43.527-second manual-flowchart-demo uses original project slides, a new narration script and synthetic eSpeak formant speech. It is visibly marked manually prepared and keeps the mock warning. It demonstrates playback, captions and descriptions without representing pipeline inference. See docs/MANUAL_DEMO_PROVENANCE.md. Real research lecture packs remain private.
