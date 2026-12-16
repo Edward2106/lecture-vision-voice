@@ -89,7 +89,10 @@ for (const language of ["en", "vi"] as const)
             content: `html{zoom:${zoom}} *{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}`,
           });
           await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-          if (path === "/evidence") await expect(page.getByRole("table")).toHaveCount(2);
+          if (path === "/evidence") {
+            await expect(page.getByRole("table")).toHaveCount(3);
+            await expect(page.getByRole("heading", { name: /AI-assisted/ })).toBeVisible();
+          }
           if (path.startsWith("/watch"))
             await expect(
               page.getByText("MOCK DATA: not real pipeline output", { exact: true }),

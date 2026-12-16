@@ -59,3 +59,11 @@ it.each([
   expect(await screen.findByText(message!)).toBeVisible();
   localStorage.clear();
 });
+
+it("labels independent results as provisional and keeps negative findings visible", async () => {
+  vi.stubGlobal("fetch", async () => new Response("", { status: 404 }));
+  render(<Evidence />);
+  expect(screen.getByText(/AI-assisted UNVERIFIED references/)).toBeInTheDocument();
+  expect(screen.getByText(/Jaccard decreased while Graph increased/)).toBeInTheDocument();
+  expect(screen.getByText(/2.54% to 4.33%/)).toBeInTheDocument();
+});

@@ -1,0 +1,70 @@
+{
+  "lecture": {
+    "id": "manual-flowchart-demo",
+    "title": "Manually prepared flowchart demo \u2014 original slides, synthetic narration",
+    "lang": "en",
+    "duration_s": 43.527,
+    "license": "CC BY 4.0 \u2014 original project demonstration",
+    "mock": true
+  },
+  "files": {
+    "video": "video.mp4",
+    "audio": "lecture-audio.wav",
+    "captions": "captions.vtt"
+  },
+  "slides": [
+    {
+      "t": 0,
+      "thumb": "slides/s0.png",
+      "ocr_text": "Read a simple flowchart Input Process Output"
+    },
+    {
+      "t": 15.944,
+      "thumb": "slides/s1.png",
+      "ocr_text": "Follow the arrows Input Process Output"
+    },
+    {
+      "t": 27.786,
+      "thumb": "slides/s2.png",
+      "ocr_text": "Review each step Input Process Output"
+    }
+  ],
+  "descriptions": [
+    {
+      "id": "d0",
+      "t": 3,
+      "text": "Three boxes run from left to right: Input, Process, Output. Arrows connect each box to the next.",
+      "audio": "audio/d0.wav",
+      "duration_s": 7.602,
+      "placement": "pause",
+      "priority": 1,
+      "source": "human_edit",
+      "grounded_score": 0,
+      "confidence_label": "high"
+    },
+    {
+      "id": "d1",
+      "t": 18.944,
+      "text": "The middle Process box is highlighted in orange. Input and Output remain blue.",
+      "audio": "audio/d1.wav",
+      "duration_s": 5.205,
+      "placement": "pause",
+      "priority": 1,
+      "source": "human_edit",
+      "grounded_score": 0,
+      "confidence_label": "high"
+    },
+    {
+      "id": "d2",
+      "t": 30.786,
+      "text": "The same flowchart remains visible. A caption underneath reads: Review each step.",
+      "audio": "audio/d2.wav",
+      "duration_s": 5.947,
+      "placement": "pause",
+      "priority": 1,
+      "source": "human_edit",
+      "grounded_score": 0,
+      "confidence_label": "high"
+    }
+  ]
+}

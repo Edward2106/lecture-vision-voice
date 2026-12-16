@@ -11,6 +11,7 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { checkPublicPackAssets } from "./scripts/private-pack-guard";
 
 export default defineConfig({
   vite: {
@@ -18,6 +19,9 @@ export default defineConfig({
       {
         name: "lecturesight-offline-shell",
         apply: "build",
+        configResolved(config) {
+          if (config.publicDir) checkPublicPackAssets(config.publicDir);
+        },
         generateBundle(_, bundle) {
           if (this.environment.name !== "client") return;
           const assets = Object.keys(bundle)

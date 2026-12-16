@@ -1,3 +1,10 @@
 {
-  "packs": [{ "id": "demo-mock" }]
+  "packs": [
+    {
+      "id": "manual-flowchart-demo"
+    },
+    {
+      "id": "demo-mock"
+    }
+  ]
 }

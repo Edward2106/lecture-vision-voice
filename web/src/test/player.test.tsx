@@ -131,6 +131,12 @@ describe("Player component (src/components/Player.tsx)", () => {
     expect(cue1).toHaveAttribute("aria-current", "true");
     expect(cue2).not.toHaveAttribute("aria-current");
 
+    const track = video.querySelector("track")!;
+    const nativeCues = [{ startTime: 0, endTime: 15 }, { startTime: 15, endTime: 40 }];
+    Object.defineProperty(track, "track", { configurable: true, value: { cues: nativeCues } });
+    fireEvent.load(track);
+    expect(nativeCues.map((cue) => cue.endTime)).toEqual([14.999, 40]);
+
     // Click transcript cue 2 to seek to 15s -> updates aria-current and slider aria-valuetext!
     fireEvent.click(cue2);
     expect(video.currentTime).toBe(15);

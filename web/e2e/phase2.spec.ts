@@ -174,7 +174,8 @@ test.describe("Phase 2 Real-Browser Accessibility & Playback Verification", () =
     // 1. Library page — verify production index lists ONLY demo-mock (never test fixtures) + Light & Dark axe scans.
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Lecture library" })).toBeVisible();
-    await expect(page.getByText("MOCK DATA: not real pipeline output")).toBeVisible();
+    await expect(page.getByText("MOCK DATA: not real pipeline output")).toHaveCount(2);
+    await expect(page.getByText(/Manually prepared flowchart demo/)).toBeVisible();
     await expect(page.getByText("TEST FIXTURE")).toHaveCount(0);
     await expectNoAxeViolations(page, "Library (light)");
 

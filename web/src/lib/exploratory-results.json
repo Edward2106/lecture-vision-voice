@@ -1,0 +1,42 @@
+{
+  "provenance": "AI-assisted, UNVERIFIED references",
+  "tolerance_s": 2,
+  "rows": [
+    {
+      "lecture": "jaccard-baseline",
+      "tp": 1,
+      "fp": 6,
+      "fn": 5,
+      "precision": 0.1429,
+      "recall": 0.1667,
+      "f1": 0.1539
+    },
+    {
+      "lecture": "jaccard-improved",
+      "tp": 1,
+      "fp": 11,
+      "fn": 5,
+      "precision": 0.0833,
+      "recall": 0.1667,
+      "f1": 0.1111
+    },
+    {
+      "lecture": "graph-baseline",
+      "tp": 5,
+      "fp": 13,
+      "fn": 3,
+      "precision": 0.2778,
+      "recall": 0.625,
+      "f1": 0.3846
+    },
+    {
+      "lecture": "graph-improved",
+      "tp": 6,
+      "fp": 14,
+      "fn": 2,
+      "precision": 0.3,
+      "recall": 0.75,
+      "f1": 0.4286
+    }
+  ]
+}

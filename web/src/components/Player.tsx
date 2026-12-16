@@ -29,6 +29,21 @@ interface MediaRestoreSnapshot {
   muted: boolean;
 }
 
+function bindCaptionTrack(element: HTMLTrackElement | null) {
+  if (!element) return;
+  const separateTouchingCues = () => {
+    // Chromium can retain the preceding caption after a seek to a shared cue boundary.
+    const cues = Array.from(element.track.cues ?? []);
+    for (const [i, cue] of cues.entries()) {
+      if (cue.endTime === cues[i + 1]?.startTime && cue.endTime - cue.startTime > 0.001) {
+        cue.endTime -= 0.001;
+      }
+    }
+  };
+  if (element.readyState === HTMLTrackElement.LOADED) separateTouchingCues();
+  else element.addEventListener("load", separateTouchingCues, { once: true });
+}
+
 const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
 const btn = "min-h-11 min-w-11 rounded-md border-2 border-border bg-background px-3 py-2 font-bold disabled:opacity-60";
 
@@ -614,6 +629,7 @@ export function Player({
                         src={packUrl(id, files.captions)}
                         srcLang={lecture.lang}
                         label={t("player.captionsTrackLabel")}
+                        ref={bindCaptionTrack}
                         default
                       />
                     )}
