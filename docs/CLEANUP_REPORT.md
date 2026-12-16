@@ -211,11 +211,11 @@ All web application files were moved from the repository root into `web/`:
 
 Before pushing or submitting to Ryze Hacks 2026 / Devpost, please review and decide on the following items:
 
-1. **Owner name & year placeholder:** Replace `[YOUR FULL NAME]` (and confirm `2026`) in [NOTICE](../NOTICE), [docs/LICENSES.md](LICENSES.md), and [AI_USAGE.md](../AI_USAGE.md). (Optional: add `CITATION.cff` once legal author names are finalized.)
+1. **Owner name & year placeholder:** Replace `[YOUR FULL NAME]` (and confirm `2026`) in [NOTICE](../NOTICE), [docs/LICENSES.md](LICENSES.md), and [AI_USAGE.md](../README.md#ai-use-contribution-and-security). (Optional: add `CITATION.cff` once legal author names are finalized.)
 2. **License confirmation:** Confirm **Apache-2.0** for source code (versus MIT) and **CC BY 4.0** as your default license for documentation and self-created demo/evaluation data ([docs/LICENSES.md](LICENSES.md)).
-3. **Contact email placeholders:** Fill in `[INSERT CONTACT EMAIL]` in [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) and `[INSERT SECURITY CONTACT EMAIL]` in [SECURITY.md](../SECURITY.md).
+3. **Contact email placeholders:** Fill in `[INSERT CONTACT EMAIL]` in [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) and `[INSERT SECURITY CONTACT EMAIL]` in [SECURITY.md](../README.md#ai-use-contribution-and-security).
 4. **Devpost URL & Screenshots:** Replace the `<!-- TODO -->` comments in [README.md](../README.md) with your public Devpost submission link and real UI screenshots (with descriptive alt text) if desired.
-5. **Offline pipeline notebook, models & evaluation results:** If you wish to include the Google Colab notebook (`notebooks/`), Python pipeline (`pipeline/`), or real `web/public/packs/evidence.json` in this repository, strip notebook outputs first (`nbstripout`), verify zero hardcoded keys/Drive IDs, and fill in exact offline ASR/OCR/VLM/TTS model names and licenses in [CREDITS.md](../CREDITS.md) and [AI_USAGE.md](../AI_USAGE.md).
+5. **Offline pipeline notebook, models & evaluation results:** If you wish to include the Google Colab notebook (`notebooks/`), Python pipeline (`pipeline/`), or real `web/public/packs/evidence.json` in this repository, strip notebook outputs first (`nbstripout`), verify zero hardcoded keys/Drive IDs, and fill in exact offline ASR/OCR/VLM/TTS model names and licenses in [CREDITS.md](../CREDITS.md) and [AI_USAGE.md](../README.md#ai-use-contribution-and-security).
 6. **Optional dependency pruning (`web/package.json` + `web/bun.lock`):** If you want to remove the 36 unused template packages from `web/package.json` and regenerate `web/bun.lock` (plus optionally rename `"name": "tanstack_start_ts"` to `"lecturesight-web"`), run `bun remove ...` inside `web/` and regenerate `THIRD_PARTY_LICENSES.md`.
 7. **Housekeeping & provenance choices:**
    - Confirm whether to keep `AGENTS.md` and `docs/phase3-progress.md` in the public repository.

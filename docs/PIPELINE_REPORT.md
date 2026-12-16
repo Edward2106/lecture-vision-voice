@@ -74,7 +74,7 @@
 
 ### Modified
 - [README.md](../README.md), [docs/architecture.md](architecture.md), [docs/schema.md](schema.md), [docs/limitations.md](limitations.md), [docs/test-log.md](test-log.md)
-- [CREDITS.md](../CREDITS.md), [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md), [AI_USAGE.md](../AI_USAGE.md)
+- [CREDITS.md](../CREDITS.md), [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md), [AI_USAGE.md](../README.md#ai-use-contribution-and-security)
 - [.gitignore](../.gitignore), [.env.example](../.env.example), [.github/workflows/ci.yml](../.github/workflows/ci.yml)
 
 *(Note: Zero runtime web application code in `web/src/` outside `web/src/test/pipeline-compat.test.ts` was modified, and `web/public/packs/demo-mock/` remains untouched.)*

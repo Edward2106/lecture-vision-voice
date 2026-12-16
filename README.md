@@ -115,11 +115,7 @@ lecture-vision-voice/
 ├── NOTICE                       # Attribution notice under Apache-2.0
 ├── CREDITS.md                   # Libraries, fonts, icons, browser APIs, and asset credits
 ├── THIRD_PARTY_LICENSES.md      # Full license inventory of 526 installed npm packages
-├── AI_USAGE.md                  # Disclosure of offline pipeline AI and coding assistants
-├── CONTRIBUTING.md              # Local setup, required checks, and accessibility rules
 ├── CODE_OF_CONDUCT.md           # Contributor Covenant 2.1
-├── SECURITY.md                  # Security boundaries and vulnerability reporting policy
-├── CHANGELOG.md                 # Project history (Keep a Changelog)
 ├── AGENTS.md                    # Project coding-agent and architectural guardrails
 ├── pyproject.toml               # Python package & pytest configuration for pipeline/ and eval/
 ├── .gitignore                   # Node/Bun/Vite/Nitro, Playwright, Python/Colab, caches, media rules
@@ -392,7 +388,7 @@ See [docs/a11y-checklist.md](docs/a11y-checklist.md), [docs/test-log.md](docs/te
 - **Local-only fallback speech:** Web Speech synthesis filters strictly for `voice.localService === true` so locally edited descriptions never leave the browser.
 - **Device-local storage only:** Preferences (`lecturesight-settings-v1`), per-pack description edits (`lecturesight-edits:<id>`), and saved offline packs live strictly in the user's browser `localStorage` and `Cache Storage`, and can be reset or deleted at any time from the UI.
 
-See [SECURITY.md](SECURITY.md) for path-confinement details and vulnerability reporting.
+See [SECURITY.md](README.md#ai-use-contribution-and-security) for path-confinement details and vulnerability reporting.
 
 ---
 
@@ -425,7 +421,7 @@ Built for **Ryze Hacks 2026** — **Accessible Education** track.
 - **Development:** Built with assistance from AI coding tools (**Lovable**, **Google Antigravity**, and **OpenAI Codex**, as recorded in Git commit history and verification reports), with automated verification and human review by the project owner.
 - **Runtime vs. Offline Pipeline:** **Zero AI runs in the web application (`web/`).** AI models (ASR, OCR, VLM/LLM, TTS) are used strictly offline during pack generation.
 
-Read the full disclosure in [AI_USAGE.md](AI_USAGE.md).
+Read the full disclosure in [AI_USAGE.md](README.md#ai-use-contribution-and-security).
 
 ---
 
@@ -454,3 +450,14 @@ Final release audit — the public Evidence page now includes only aggregate exp
 
 ## Public manual demonstration
 The new 43.527-second manual-flowchart-demo uses original project slides, a new narration script and synthetic eSpeak formant speech. It is visibly marked manually prepared and keeps the mock warning. It demonstrates playback, captions and descriptions without representing pipeline inference. See docs/MANUAL_DEMO_PROVENANCE.md. Real research lecture packs remain private.
+
+
+## AI use, contribution and security
+
+AI coding assistants including Lovable and Codex contributed to scaffolding, implementation, debugging, tests and documentation. Offline experiments use Faster-Whisper, Tesseract, Qwen and Piper. The browser consumes static packs and uses local-device speech fallback where available. AI-assisted reference annotations remain unverified. See docs/DEVELOPMENT_TIMELINE.md, docs/FINAL_LICENSE_AUDIT.md and docs/DEVPOST_SUBMISSION.md for provenance and limitations.
+
+For contributions use a focused branch, run the existing tests, preserve keyboard and screen-reader semantics, keep research media and credentials out of Git, and retain explicit mock/provisional labels. Source contributions use Apache-2.0 and documentation uses the terms in docs/LICENSES.md. Keep the web application free of runtime AI, telemetry and authentication.
+
+For a suspected vulnerability, use GitHub private vulnerability reporting when enabled. Avoid public disclosure of exploit details or credentials. The repository has no confirmed dedicated security email. Include affected versions, a minimal reproduction and impact in a private report. Sensitive keys belong in environment variables outside tracked files.
+
+The complete development history records releases and fixes. Current experimental results are in the phase reports under docs/. Optional standalone policy and changelog files were consolidated here without changing historical commits.
