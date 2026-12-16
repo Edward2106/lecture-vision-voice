@@ -3,7 +3,7 @@
 **Branch:** `captions` (branched from `pipeline` at `f912ce9`)  
 **Scope:** Slide-derived ASR term biasing (offline pipeline, default off), 2-line / 42-char / 17-CPS caption formatting, deterministic WER and reference-term recall evaluation (`eval/caption_eval.py`), and backward-compatible slide-linked transcript UI in `web/`.
 
-> **Honesty & Zero-Fabrication Statement:** No unmeasured caption accuracy improvement is claimed in this report or anywhere in the repository. Because `eval/gold/` currently ships only with [eval/gold/EXAMPLE_TEMPLATE.json](../eval/gold/EXAMPLE_TEMPLATE.json) (`"template": true`) and no live lecture audio or human reference scripts are checked into the repository, real `faster-whisper` WER and term-recall deltas have **not yet been measured**. When run on real clips on Google Colab, if slide-OCR biasing does not improve WER or term recall (or degrades WER via over-biasing), `eval/caption_eval.py` reports `"no_improvement"` or `"mixed"` plainly.
+> **Honesty & Zero-Fabrication Statement:** No unmeasured caption accuracy improvement is claimed in this report or anywhere in the repository. Because `eval/gold/` currently ships only with [eval/gold/EXAMPLE_TEMPLATE.json](../../eval/gold/EXAMPLE_TEMPLATE.json) (`"template": true`) and no live lecture audio or human reference scripts are checked into the repository, real `faster-whisper` WER and term-recall deltas have **not yet been measured**. When run on real clips on Google Colab, if slide-OCR biasing does not improve WER or term recall (or degrades WER via over-biasing), `eval/caption_eval.py` reports `"no_improvement"` or `"mixed"` plainly.
 
 ---
 
@@ -11,10 +11,10 @@
 
 | Commit | Summary | Key Files |
 | --- | --- | --- |
-| `bba38d7` | `feat(captions): add slide-OCR term biasing and 2-line CPS caption formatting` | [pipeline/terms.py](../pipeline/terms.py), [pipeline/asr.py](../pipeline/asr.py), [pipeline/vtt.py](../pipeline/vtt.py), [pipeline/config.py](../pipeline/config.py), [pipeline/configs/default.yaml](../pipeline/configs/default.yaml), [pipeline/schemas.py](../pipeline/schemas.py), [pipeline/export_pack.py](../pipeline/export_pack.py), [pipeline/orchestrator.py](../pipeline/orchestrator.py), [tests/test_captions_pipeline.py](../tests/test_captions_pipeline.py) |
-| `1fe17e5` | `feat(eval): add deterministic caption WER and reference-term recall evaluator` | [eval/caption_eval.py](../eval/caption_eval.py), [eval/gold_validator.py](../eval/gold_validator.py), [eval/annotate_guide.md](../eval/annotate_guide.md), [eval/gold/EXAMPLE_TEMPLATE.json](../eval/gold/EXAMPLE_TEMPLATE.json), [pipeline/cli.py](../pipeline/cli.py), [tests/test_caption_eval.py](../tests/test_caption_eval.py) |
-| `50b08df` | `feat(web): add backward-compatible slide-linked transcript view with highlighted terms` | [web/src/types/pack.ts](../web/src/types/pack.ts), [web/src/lib/packs.ts](../web/src/lib/packs.ts), [web/src/lib/transcript-links.ts](../web/src/lib/transcript-links.ts), [web/src/components/Player.tsx](../web/src/components/Player.tsx), [web/src/styles.css](../web/src/styles.css), [web/src/i18n/en.json](../web/src/i18n/en.json), [web/src/i18n/vi.json](../web/src/i18n/vi.json), [web/src/test/packs.test.ts](../web/src/test/packs.test.ts), [web/src/test/player.test.tsx](../web/src/test/player.test.tsx), [web/src/test/accessibility.test.tsx](../web/src/test/accessibility.test.tsx), [web/src/test/pipeline-compat.test.ts](../web/src/test/pipeline-compat.test.ts) |
-| *(HEAD)* | `docs(captions): update pipeline/schema docs, Colab wrapper, and add CAPTIONS_REPORT` | [README.md](../README.md), [docs/pipeline.md](pipeline.md), [docs/schema.md](schema.md), [notebooks/build_pack_colab.ipynb](../notebooks/build_pack_colab.ipynb), `docs/CAPTIONS_REPORT.md` |
+| `bba38d7` | `feat(captions): add slide-OCR term biasing and 2-line CPS caption formatting` | [pipeline/terms.py](../../pipeline/terms.py), [pipeline/asr.py](../../pipeline/asr.py), [pipeline/vtt.py](../../pipeline/vtt.py), [pipeline/config.py](../../pipeline/config.py), [pipeline/configs/default.yaml](../../pipeline/configs/default.yaml), [pipeline/schemas.py](../../pipeline/schemas.py), [pipeline/export_pack.py](../../pipeline/export_pack.py), [pipeline/orchestrator.py](../../pipeline/orchestrator.py), [tests/test_captions_pipeline.py](../../tests/test_captions_pipeline.py) |
+| `1fe17e5` | `feat(eval): add deterministic caption WER and reference-term recall evaluator` | [eval/caption_eval.py](../../eval/caption_eval.py), [eval/gold_validator.py](../../eval/gold_validator.py), [eval/annotate_guide.md](../../eval/annotate_guide.md), [eval/gold/EXAMPLE_TEMPLATE.json](../../eval/gold/EXAMPLE_TEMPLATE.json), [pipeline/cli.py](../../pipeline/cli.py), [tests/test_caption_eval.py](../../tests/test_caption_eval.py) |
+| `50b08df` | `feat(web): add backward-compatible slide-linked transcript view with highlighted terms` | [web/src/types/pack.ts](../../web/src/types/pack.ts), [web/src/lib/packs.ts](../../web/src/lib/packs.ts), [web/src/lib/transcript-links.ts](../../web/src/lib/transcript-links.ts), [web/src/components/Player.tsx](../../web/src/components/Player.tsx), [web/src/styles.css](../../web/src/styles.css), [web/src/i18n/en.json](../../web/src/i18n/en.json), [web/src/i18n/vi.json](../../web/src/i18n/vi.json), [web/src/test/packs.test.ts](../../web/src/test/packs.test.ts), [web/src/test/player.test.tsx](../../web/src/test/player.test.tsx), [web/src/test/accessibility.test.tsx](../../web/src/test/accessibility.test.tsx), [web/src/test/pipeline-compat.test.ts](../../web/src/test/pipeline-compat.test.ts) |
+| *(HEAD)* | `docs(captions): update pipeline/schema docs, Colab wrapper, and add CAPTIONS_REPORT` | [README.md](../../README.md), [docs/pipeline.md](../pipeline.md), [docs/schema.md](../schema.md), [notebooks/build_pack_colab.ipynb](../../notebooks/build_pack_colab.ipynb), `docs/reports/CAPTIONS_REPORT.md` |
 
 ---
 
@@ -33,7 +33,7 @@
 - **`faster-whisper` biasing mechanism (`pipeline/asr.py`):**
   - Verified against `faster-whisper` (`>=1.1.0`): `WhisperModel.transcribe` accepts both `hotwords: Optional[str] = None` and `initial_prompt: Optional[Union[str, Iterable[int]]] = None`.
   - `build_bias_kwargs` inspects `transcribe` with `inspect.signature` at runtime: when `mechanism: "hotwords"` (default), it passes `hotwords=", ".join(terms)` and falls back automatically to `initial_prompt="Key terms: ..."` if an older build lacks `hotwords`.
-  - **Default OFF:** `asr.biasing.enabled` defaults to `false` in [pipeline/config.py](../pipeline/config.py) and [pipeline/configs/default.yaml](../pipeline/configs/default.yaml).
+  - **Default OFF:** `asr.biasing.enabled` defaults to `false` in [pipeline/config.py](../../pipeline/config.py) and [pipeline/configs/default.yaml](../../pipeline/configs/default.yaml).
   - **Cache isolation:** Both `FasterWhisperASR._cache_key` and `CachedASRWrapper` hash the active `(mechanism, effective_terms)` list so unbiased and biased runs never collide in `.cache/lecturesight`.
 
 ### Step 2 — Caption Readability Constraints (`pipeline/vtt.py`)
@@ -52,7 +52,7 @@
   - **Refusal gate:** Raises `MissingReferenceTranscriptError` (CLI exit code `2`, writing zero result files) when `eval/gold/` contains no non-template gold files with a non-empty `reference_transcript`.
 
 ### Step 4 — Backward-Compatible Manifest & Slide-Linked Transcript UI (`web/`)
-- **Schema extension:** Optional `transcript_segments?: Array<{ start, end, slide_index, highlighted_terms }>` on `PackManifest`. Legacy packs without `transcript_segments` (including `web/public/packs/demo-mock/manifest.json`) parse identically (`transcript_segments === undefined`), preserving service-worker `validAsset` round-trip manifest verification in [web/src/lib/offline.ts](../web/src/lib/offline.ts).
+- **Schema extension:** Optional `transcript_segments?: Array<{ start, end, slide_index, highlighted_terms }>` on `PackManifest`. Legacy packs without `transcript_segments` (including `web/public/packs/demo-mock/manifest.json`) parse identically (`transcript_segments === undefined`), preserving service-worker `validAsset` round-trip manifest verification in [web/src/lib/offline.ts](../../web/src/lib/offline.ts).
 - **Web player (`web/src/components/Player.tsx`):**
   - Adds a `"Slide thumbnails and key terms"` / `"Hình thu nhỏ trang chiếu và thuật ngữ chính"` checkbox in the Transcript panel (enabled by default when slides or `transcript_segments` exist).
   - Displays the linked local slide thumbnail (`alt=""`, `aria-hidden="true"` to prevent redundant screen-reader image noise while supporting click-to-seek) and `"Slide {index}"` / `"Trang chiếu {index}"` label beside each cue button, plus high-contrast `<mark class="transcript-term">` highlights (WCAG AA contrast tokens + bold + underline + `@media (forced-colors: active)` `Mark`/`MarkText`) inside cue text without changing the cue button's accessible name or keyboard/focus behavior.
@@ -102,7 +102,7 @@
 
 1. **Prepare a real clip and verbatim human reference script:**
    - Record a short self-authored lecture clip with slides (e.g. `clip_01.mp4`) from a written speaker script, or transcribe a permissively licensed clip **by hand** (never use unedited Whisper output as ground truth).
-   - Create `eval/gold/clip_01.json` from [eval/gold/EXAMPLE_TEMPLATE.json](../eval/gold/EXAMPLE_TEMPLATE.json) with `"template": false`, `"clip_id": "clip_01"`, `"reference_transcript": "<your verbatim human transcript>"`, and optional `"reference_terms": ["..."]`.
+   - Create `eval/gold/clip_01.json` from [eval/gold/EXAMPLE_TEMPLATE.json](../../eval/gold/EXAMPLE_TEMPLATE.json) with `"template": false`, `"clip_id": "clip_01"`, `"reference_transcript": "<your verbatim human transcript>"`, and optional `"reference_terms": ["..."]`.
    - Validate the gold file:
      ```bash
      python -m pipeline validate-gold eval/gold/clip_01.json

@@ -39,7 +39,7 @@
 ## 3. Exact Emitted Schemas & Key Engineering Decisions
 
 ### Confirmed Web Schema Parity
-1. **Pack Manifest (`<pack-dir>/manifest.json`):** Validated by `PACK_MANIFEST_JSON_SCHEMA` + `validate_pack_manifest` in [pipeline/schemas.py](../pipeline/schemas.py) and cross-checked by `parseManifest` + `validAsset` in [web/src/test/pipeline-compat.test.ts](../web/src/test/pipeline-compat.test.ts):
+1. **Pack Manifest (`<pack-dir>/manifest.json`):** Validated by `PACK_MANIFEST_JSON_SCHEMA` + `validate_pack_manifest` in [pipeline/schemas.py](../../pipeline/schemas.py) and cross-checked by `parseManifest` + `validAsset` in [web/src/test/pipeline-compat.test.ts](../../web/src/test/pipeline-compat.test.ts):
    - `lecture`: `{ id, title, lang, duration_s, license, mock }` (`id` matches `^[A-Za-z0-9_-]+$`; `mock: false` for real pipeline builds).
    - `files`: `{ video, captions, audio? }` (all confined by `is_safe_asset_path` mirroring `safeAssetPath` in `web/src/lib/packs.ts`, distinct from `files.video`).
    - `sizes` *(optional)*: `{ video_bytes?, audio_bytes?, captions_bytes?, descriptions_audio_bytes? }` — **important code-vs-docs nuance resolved:** `parseOptionalSizes` in `web/src/lib/packs.ts` requires `val > 0` (logging a warning on `0`), so `export_pack.py` omits any `0`-byte key and omits `sizes` when empty.
@@ -65,17 +65,17 @@
 ## 4. Files Created & Modified on `pipeline`
 
 ### Created
-- **Package & Dependencies:** [pyproject.toml](../pyproject.toml), [pipeline/requirements.txt](../pipeline/requirements.txt), [pipeline/requirements-dev.txt](../pipeline/requirements-dev.txt)
+- **Package & Dependencies:** [pyproject.toml](../../pyproject.toml), [pipeline/requirements.txt](../../pipeline/requirements.txt), [pipeline/requirements-dev.txt](../../pipeline/requirements-dev.txt)
 - **Pipeline Modules (`pipeline/`):** `__init__.py`, `__main__.py`, `schemas.py`, `cache.py`, `config.py`, `ingest.py`, `asr.py`, `vtt.py`, `slides.py`, `ocr.py`, `gap_detector.py`, `llm.py`, `describe.py`, `verify.py`, `tts.py`, `placement.py`, `export_pack.py`, `orchestrator.py`, `cli.py`, `strip_notebook.py`, `configs/default.yaml`, `configs/deixis_patterns.yaml`, `prompts/describe_style.md`
 - **Evaluation Package (`eval/`):** `__init__.py`, `gold_validator.py`, `annotate_helper.py`, `metrics.py`, `baselines.py`, `qa_proxy.py`, `runner.py`, `annotate_guide.md`, `gold/EXAMPLE_TEMPLATE.json`
-- **Colab Notebook:** [notebooks/build_pack_colab.ipynb](../notebooks/build_pack_colab.ipynb)
-- **Tests:** `tests/__init__.py`, `tests/test_m1_ingest_asr_vtt.py`, `tests/test_m2_slides_ocr.py`, `tests/test_m3_gap_detector_and_gold.py`, `tests/test_m4_llm_describe_verify.py`, `tests/test_m5_tts_placement_export.py`, `tests/test_m6_eval_and_cli.py`, `tests/test_m7_notebook_hygiene.py`, and [web/src/test/pipeline-compat.test.ts](../web/src/test/pipeline-compat.test.ts)
-- **Documentation:** [docs/pipeline.md](pipeline.md), [docs/PIPELINE_REPORT.md](PIPELINE_REPORT.md)
+- **Colab Notebook:** [notebooks/build_pack_colab.ipynb](../../notebooks/build_pack_colab.ipynb)
+- **Tests:** `tests/__init__.py`, `tests/test_m1_ingest_asr_vtt.py`, `tests/test_m2_slides_ocr.py`, `tests/test_m3_gap_detector_and_gold.py`, `tests/test_m4_llm_describe_verify.py`, `tests/test_m5_tts_placement_export.py`, `tests/test_m6_eval_and_cli.py`, `tests/test_m7_notebook_hygiene.py`, and [web/src/test/pipeline-compat.test.ts](../../web/src/test/pipeline-compat.test.ts)
+- **Documentation:** [docs/pipeline.md](../pipeline.md), [docs/reports/PIPELINE_REPORT.md](PIPELINE_REPORT.md)
 
 ### Modified
-- [README.md](../README.md), [docs/architecture.md](architecture.md), [docs/schema.md](schema.md), [docs/limitations.md](limitations.md), [docs/test-log.md](test-log.md)
-- [CREDITS.md](../CREDITS.md), [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md), [AI_USAGE.md](../README.md#ai-use-contribution-and-security)
-- [.gitignore](../.gitignore), [.env.example](../.env.example), [.github/workflows/ci.yml](../.github/workflows/ci.yml)
+- [README.md](../../README.md), [docs/architecture.md](../architecture.md), [docs/schema.md](../schema.md), [docs/reports/limitations.md](limitations.md), [docs/reports/test-log.md](test-log.md)
+- [docs/THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md), [docs/reports/DEPENDENCY_LICENSE_INVENTORY.md](DEPENDENCY_LICENSE_INVENTORY.md), [AI_USAGE.md](../../README.md#accessibility-and-privacy)
+- [.gitignore](../../.gitignore), [.env.example](../../.env.example), [.github/workflows/ci.yml](../../.github/workflows/ci.yml)
 
 *(Note: Zero runtime web application code in `web/src/` outside `web/src/test/pipeline-compat.test.ts` was modified, and `web/public/packs/demo-mock/` remains untouched.)*
 
@@ -99,10 +99,10 @@
 ## 6. Step-by-Step Checklist for Running on Google Colab With Real Clips
 
 1. **Prepare licensed source clips:** Record or select 1–3 short (2–5 minute) self-authored or openly licensed (`CC BY`) lecture clips where slides/equations/charts are referenced visually.
-2. **Open Colab with a T4 GPU:** Upload [notebooks/build_pack_colab.ipynb](../notebooks/build_pack_colab.ipynb) to Google Colab, set **Runtime → Change runtime type → T4 GPU**, and run Cells 1–3 (`nvidia-smi`, repo checkout, `apt-get install ffmpeg tesseract-ocr`, `pip install -r pipeline/requirements.txt`, and Piper ONNX voice download).
+2. **Open Colab with a T4 GPU:** Upload [notebooks/build_pack_colab.ipynb](../../notebooks/build_pack_colab.ipynb) to Google Colab, set **Runtime → Change runtime type → T4 GPU**, and run Cells 1–3 (`nvidia-smi`, repo checkout, `apt-get install ffmpeg tesseract-ocr`, `pip install -r pipeline/requirements.txt`, and Piper ONNX voice download).
 3. **(Optional) Configure Colab Secrets:** Leave `llm.provider: "hf_local"` in `pipeline/configs/default.yaml` for zero-API-key local GPU execution, or add `GEMINI_API_KEY` / `OPENAI_API_KEY` in Colab's **Secrets** tab and run Cell 4. *(Check model license choice: if you need Apache-2.0 LLM weights instead of Qwen2.5-3B's research license, set `llm.model_name: "Qwen/Qwen2.5-7B-Instruct"` with `load_in_4bit: true`.)*
 4. **Build real packs:** Upload each clip to `data/raw/<clip_id>.mp4`, update `VIDEO_PATH`, `PACK_ID`, `PACK_TITLE`, and `PACK_LICENSE` in Cell 5, run the build, inspect the manifest summary, and download `<pack_id>_pack.zip` via Cell 6.
 5. **Test playback in the web app:** Extract `<pack_id>/` into `web/public/packs/<pack_id>/`, copy `<clip_id>.mp4` as `web/public/packs/<pack_id>/video.mp4`, add `{ "id": "<pack_id>" }` to `web/public/packs/index.json`, and test all four description modes and low-bandwidth audio-only mode locally.
-6. **Annotate human gold files:** Run `python -m eval.annotate_helper web/public/packs/<pack_id>/captions.vtt --clip-id <pack_id> --annotator "<Your Name>" --out eval/gold/<pack_id>.json`, annotate real `visual_moments` and `qa_items` following [eval/annotate_guide.md](../eval/annotate_guide.md), and run `python -m pipeline validate-gold eval/gold/<pack_id>.json`.
+6. **Annotate human gold files:** Run `python -m eval.annotate_helper web/public/packs/<pack_id>/captions.vtt --clip-id <pack_id> --annotator "<Your Name>" --out eval/gold/<pack_id>.json`, annotate real `visual_moments` and `qa_items` following [eval/annotate_guide.md](../../eval/annotate_guide.md), and run `python -m pipeline validate-gold eval/gold/<pack_id>.json`.
 7. **Run evaluation & review before publishing:** Run Cell 7 (`python -m pipeline eval ...` without `--publish`), inspect `eval/results/<run-id>/summary.json`, `summary.csv`, `run_metadata.json`, and `evidence.json` to confirm real model attribution and accurate counts, then re-run with `--publish` (or copy `evidence.json` to `web/public/packs/evidence.json`) and verify `/evidence` in the browser.
 8. **Strip notebook outputs before committing:** If bringing notebook edits back to Git, always run `python -m pipeline.strip_notebook notebooks/build_pack_colab.ipynb` and `python -m pipeline.strip_notebook --check notebooks/build_pack_colab.ipynb`.

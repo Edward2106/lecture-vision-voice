@@ -1,6 +1,6 @@
 # Pack & Evaluation Data Schemas
 
-All pack and evaluation files live under `web/public/packs/` and are parsed client-side by [web/src/lib/packs.ts](../web/src/lib/packs.ts) and [web/src/lib/evidence.ts](../web/src/lib/evidence.ts).
+Built-in packs live under `web/public/packs/`; imported packs live in browser IndexedDB. Public exploratory aggregates are separately bundled in `web/src/lib/exploratory-results.json`. Pack and optional human-evaluation files are parsed client-side by [web/src/lib/packs.ts](../web/src/lib/packs.ts) and [web/src/lib/evidence.ts](../web/src/lib/evidence.ts).
 
 ---
 
@@ -8,7 +8,7 @@ All pack and evaluation files live under `web/public/packs/` and are parsed clie
 
 ```text
 web/public/packs/
-├── index.json                  # Registry of pack IDs displayed in the Library
+├── index.json                  # Built-in IDs; incomplete fixture is filtered from Library
 ├── evidence.json               # Optional offline evaluation summary (schema_version: 1)
 └── <pack-id>/                  # ASCII letters, digits, underscores, or hyphens ([A-Za-z0-9_-]+)
     ├── manifest.json           # Lecture metadata, file map, descriptions, slides

@@ -1,4 +1,4 @@
-﻿# Phase C3.3 error analysis
+# Phase C3.3 error analysis
 
 ## Scope and evidence
 

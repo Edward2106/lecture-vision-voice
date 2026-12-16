@@ -1,6 +1,6 @@
 # Phase 3 recovery
 
-**Final status · 10 December 2026. Tasks 1–9 are complete.** The verified application commit on `phase3` is `72b5a25`. The final documentation commit can be identified with `git log -1 --oneline -- docs/phase3-verification-report.md`.
+**Final status · 10 December 2026. Tasks 1–9 are complete.** The verified application commit on `phase3` is `72b5a25`. The final documentation commit can be identified with `git log -1 --oneline -- docs/reports/phase3-verification-report.md`.
 
 The complete final suites passed 83 Vitest tests and 12 Chromium tests, including six production tests. TypeScript, the default production build and the local Nitro production build exited 0. There are no outstanding automated checks. Real assistive technology, pipeline media, physical-device installation and human Vietnamese language review remain on the [verification checklist](phase3-verification-report.md).
 

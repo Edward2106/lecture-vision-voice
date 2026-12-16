@@ -72,7 +72,7 @@ Scanned all **133 tracked files** (`git grep`) and the **entire Git commit histo
 ### Findings
 - **Secrets, API keys, tokens, `.env` files, credentials, student data, Colab/Drive links:** **NONE FOUND** in tracked files or anywhere in Git history.
 - **Informational / Non-Secret Findings Flagged for Human Awareness:**
-  1. **Local Windows checkout path in `docs/phase2-verification-report.md`:** Commit `e8e1241` (present on local unpushed branches `phase2-verification`, `phase3`, and `repo-cleanup`; *not* on `origin/main`) contains `C:\Users\Ken\Downloads\lecture-vision-voice` in raw test output and `file:///c:/Users/Ken/Downloads/lecture-vision-voice/...` markdown links. Per Step 1 rules (*"Keep verification reports ... do not edit their factual content"*), this file is not modified; the human owner should decide whether to keep as-is or replace `C:\Users\Ken\...` with repo-relative paths before publishing.
+  1. **Local Windows checkout path in `docs/reports/phase2-verification-report.md`:** Commit `e8e1241` (present on local unpushed branches `phase2-verification`, `phase3`, and `repo-cleanup`; *not* on `origin/main`) contains `C:\Users\Ken\Downloads\lecture-vision-voice` in raw test output and `file:///c:/Users/Ken/Downloads/lecture-vision-voice/...` markdown links. Per Step 1 rules (*"Keep verification reports ... do not edit their factual content"*), this file is not modified; the human owner should decide whether to keep as-is or replace `C:\Users\Ken\...` with repo-relative paths before publishing.
   2. **Lovable project URL in historical README (`160ce3c` / `1dec978` on `origin/main`):** Earlier Lovable template commits included the standard public project URL `https://lovable.dev/projects/67993a3a-47f8-4adc-aea1-b9463c6c1802` and preview URL `https://lecture-vision-voice.lovable.app`. These are not secrets or credentials and were already removed from `README.md` in commit `09e7ee9`.
   3. **Commit author emails in Git history:** Only bot/local addresses appear (`noreply@lovable.dev`, `159125892+gpt-engineer-app[bot]@users.noreply.github.com`, `159125892+lovable-dev[bot]@users.noreply.github.com`, `verification@lecturesight.local`, `codex@localhost`). No personal email addresses appear in history.
 
@@ -90,7 +90,7 @@ Because no secrets, credentials, or personal student/owner PII were found, clean
 |---:|---:|---:|---|---|
 | 1 | 165,985 | 162.1 | `bun.lock` | Lockfile (keep untouched per Rule 5) |
 | 2 | 41,429 | 40.5 | `src/components/Player.tsx` | Core accessible lecture player |
-| 3 | 36,045 | 35.2 | `docs/phase2-verification-report.md` | Phase 2 verification report (keep untouched) |
+| 3 | 36,045 | 35.2 | `docs/reports/phase2-verification-report.md` | Phase 2 verification report (keep untouched) |
 | 4 | 24,055 | 23.5 | `src/components/ui/sidebar.tsx` | Unused shadcn template file -> **delete in Step 2** |
 | 5 | 23,489 | 22.9 | `src/test/description-engine.test.tsx` | Unit test suite (keep untouched) |
 | 6 | 21,642 | 21.1 | `e2e/phase2.spec.ts` | Playwright test suite (keep untouched) |
@@ -101,7 +101,7 @@ Because no secrets, credentials, or personal student/owner PII were found, clean
 | 11 | 13,046 | 12.7 | `src/components/SettingsDialog.tsx` | Accessible settings dialog |
 | 12 | 12,237 | 12.0 | `src/test/low-bandwidth.test.tsx` | Low-bandwidth unit tests (keep untouched) |
 | 13 | 11,460 | 11.2 | `src/test/player.test.tsx` | Player component tests (keep untouched) |
-| 14 | 11,019 | 10.8 | `docs/phase3-verification-report.md` | Phase 3 verification report (keep untouched) |
+| 14 | 11,019 | 10.8 | `docs/reports/phase3-verification-report.md` | Phase 3 verification report (keep untouched) |
 | 15 | 10,886 | 10.6 | `src/lib/settings.ts` | Versioned global settings store |
 | 16 | 10,570 | 10.3 | `src/components/ui/chart.tsx` | Unused shadcn template file -> **delete in Step 2** |
 | 17 | 10,187 | 9.9 | `README.md` | Root README (rewrite in Step 4) |
@@ -185,4 +185,4 @@ Static import analysis shows 35 packages in `package.json` (`@hookform/resolvers
 
 ### F. Stray Notes / Prompts & Empty Folders
 - `.lovable/` folder removed automatically when `.lovable/project.json` is removed via `git rm`.
-- `AGENTS.md` and `docs/phase3-progress.md` are retained and listed under **Needs Human Decision**.
+- `AGENTS.md` and `docs/reports/phase3-progress.md` are retained and listed under **Needs Human Decision**.

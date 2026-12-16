@@ -2,7 +2,7 @@
 
 This file is generated from the actual installed dependency trees of:
 1. **Web application (`web/node_modules/`, locked by `web/bun.lock`):** `526` installed npm packages.
-2. **Python offline pipeline & test suite (`pipeline/requirements-dev.txt` & `pipeline/requirements.txt`):** verified via `pip-licenses` / `importlib.metadata` (see [Python Pipeline & Dev Dependencies](#python-pipeline--dev-dependencies) at the bottom of this file, and [CREDITS.md](CREDITS.md) for ML model checkpoint credits).
+2. **Python offline pipeline & test suite (`pipeline/requirements-dev.txt` & `pipeline/requirements.txt`):** verified via `pip-licenses` / `importlib.metadata` (see [Python Pipeline & Dev Dependencies](#python-pipeline--dev-dependencies) at the bottom of this file, and [docs/THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md) for ML model checkpoint credits).
 
 ## Summary by License
 

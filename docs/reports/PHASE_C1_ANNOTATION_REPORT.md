@@ -1,4 +1,4 @@
-﻿# Phase C1 annotation preparation
+# Phase C1 annotation preparation
 
 **PASS for preparation. Human verification pending.** The private review interface opens directly from `runs/colab-live/cs50-binary-search/c1/review.html`. It references the original local excerpt, displays publisher captions and source frames, and has Vietnamese instructions and English annotation fields. No generated descriptions are presented. Nothing was placed in an active gold directory.
 

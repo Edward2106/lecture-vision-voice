@@ -56,3 +56,6 @@ Final handoff on 16 December 2026 adds the original manually prepared flowchart 
 
 
 Post-release improvement recorded at `2026-12-17T02:17:17+07:00` (local system time): browser-local lecture ZIP import, incomplete-fixture library cleanup and original ear branding. This work follows the first production release; it does not retroactively alter prototype or experiment dates. It is not being labeled post-event: compare the actual timestamp with the disclosed event cutoff. No original history was rewritten.
+
+
+Documentation cleanup recorded at `2026-12-17T02:47:42+07:00` after the local-import release: README rewritten, current guides separated from historical reports, license attribution consolidated, and disposable root files removed. No experimental outputs were changed or models rerun. The timestamp is still within the recorded hacking period; no post-event work is being claimed. Earlier pending-release entries are historical checkpoints; PRs #4–#6 and public deployment are complete.

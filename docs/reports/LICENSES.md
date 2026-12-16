@@ -8,11 +8,11 @@
 
 All original software source code, scripts, build configurations, and automated tests in this repository are licensed under the **Apache License, Version 2.0**:
 
-- Full license text: [../LICENSE](../LICENSE)
-- Attribution notice: [../NOTICE](../NOTICE)
+- Full license text: [../LICENSE](../../LICENSE)
+- Attribution notice: [../NOTICE](../../NOTICE)
 - Upstream SPDX reference: https://www.apache.org/licenses/LICENSE-2.0
 
-Third-party npm packages installed during development and build remain under their respective upstream open-source licenses; see [../THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md) and [../CREDITS.md](../CREDITS.md).
+Third-party npm packages installed during development and build remain under their respective upstream open-source licenses; see [../THIRD_PARTY_LICENSES.md](DEPENDENCY_LICENSE_INVENTORY.md) and [../CREDITS.md](../THIRD_PARTY_LICENSES.md).
 
 ---
 

@@ -1,4 +1,4 @@
-﻿# Phase B integration and functional verification
+# Phase B integration and functional verification
 
 **PASS for private preview.** Open [the real lecture](http://127.0.0.1:5188/watch/cs50-binary-search-excerpt) or [the local library](http://127.0.0.1:5188/). The preview binds to loopback and uses the existing production player. A separate listener on port 5189 serves the public application. The preview supplies a private library index and serves only the real pack's manifest, attribution and media. Its extracted files and screenshots reside under the Git-ignored directory `runs/colab-live/cs50-binary-search/`. The real manifest retains CC BY-NC-SA 4.0 and identifies the pack as generated. The existing mock retains its warning.
 
