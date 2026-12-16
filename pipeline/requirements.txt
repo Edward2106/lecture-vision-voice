@@ -7,6 +7,8 @@ httpx==0.28.1
 
 # Offline ML & media models (Google Colab free T4 tier)
 faster-whisper==1.1.1
+# faster-whisper 1.1.1 passes metadata_errors to av.open when decoding files.
+av==14.2.0
 scenedetect[opencv]==0.6.5.2
 pytesseract==0.3.13
 # Note: `piper-phonemize` publishes wheels only for Python < 3.12; on Python 3.12+ (Colab),

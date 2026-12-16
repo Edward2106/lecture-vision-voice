@@ -21,9 +21,10 @@ Formula for `grounded_score` (in [0, 1]):
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from typing import Sequence
 
-from pipeline.config import VerifyConfig
+from pipeline.config import GapDetectorConfig, VerifyConfig
 from pipeline.schemas import ConfidenceLabel, GeneratedDescription, GroundingVerification, VerifiedGap
 
 _SPOKEN_NUMBERS: dict[str, str] = {
@@ -291,6 +292,8 @@ def verify_description(
     claims = extract_claims(desc.raw_text)
     supported = [c for c in claims if _is_claim_supported(c, ev_nums, ev_words)]
     unsupported = [c for c in claims if c not in supported]
+    visual_nums, _ = _build_evidence_lookup(gap.candidate.slide_ocr_text, "", desc.vlm_facts)
+    speech_only_number = any(c.startswith("num:") and c[4:] not in visual_nums for c in supported)
 
     if claims:
         grounded_score = round(len(supported) / len(claims), 4)
@@ -315,6 +318,8 @@ def verify_description(
         "uncertain"
         if (
             gap.status == "uncertain"
+            or desc.clipped_mid_sentence
+            or speech_only_number
             or bool(unsupported)
             or not has_visual_evidence
             or grounded_score < cfg.high_confidence_min_grounded
@@ -338,10 +343,31 @@ def verify_all_descriptions(
     descriptions: Sequence[GeneratedDescription],
     gaps: Sequence[VerifiedGap],
     config: VerifyConfig | None = None,
+    *,
+    context_window_s: float | None = None,
 ) -> list[GroundingVerification]:
     gap_by_id = {g.candidate.id: g for g in gaps}
-    out: list[GroundingVerification] = []
-    for d in descriptions:
+    window = GapDetectorConfig().context_window_s if context_window_s is None else context_window_s
+    # A previous spoken sentence can be redundant while the next sentence adds a new fact.
+    previous_gap: VerifiedGap | None = None
+    previous_sentences: set[str] = set()
+    by_id: dict[str, GroundingVerification] = {}
+    for d in sorted(descriptions, key=lambda item: item.t):
         gap = gap_by_id[d.gap_id]
-        out.append(verify_description(d, gap, config=config))
-    return out
+        checked = verify_description(d, gap, config=config)
+        sentences = re.split(r"(?<=[.!?])\s+", checked.text.strip())
+        if (not checked.dropped and previous_gap and gap.candidate.slide_index is not None
+                and previous_gap.candidate.slide_index == gap.candidate.slide_index
+                and d.t - previous_gap.candidate.t <= window
+                and previous_gap.candidate.utterance
+                and previous_gap.candidate.utterance in gap.candidate.context_text):
+            kept = [s for s in sentences if s not in previous_sentences]
+            if not kept:
+                checked = replace(checked, dropped=True)
+            elif len(kept) != len(sentences):
+                checked = verify_description(replace(d, raw_text=" ".join(kept)), gap, config=config)
+        if not checked.dropped:
+            previous_gap = gap
+            previous_sentences = set(re.split(r"(?<=[.!?])\s+", checked.text.strip()))
+        by_id[d.gap_id] = checked
+    return [by_id[d.gap_id] for d in descriptions]

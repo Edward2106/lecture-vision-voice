@@ -136,6 +136,8 @@ class GapCandidate:
     context_text: str
     slide_index: int | None
     slide_ocr_text: str
+    evidence_frame_path: str | None = None
+    evidence_frame_t: float | None = None
 
 
 @dataclass(frozen=True)
@@ -159,6 +161,7 @@ class GeneratedDescription:
     budget_words: int
     available_silence_s: float
     vlm_facts: list[str] = field(default_factory=list)
+    clipped_mid_sentence: bool = False
 
 
 @dataclass(frozen=True)

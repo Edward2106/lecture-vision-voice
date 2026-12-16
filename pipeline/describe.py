@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 from typing import Literal, Sequence
 
-from pipeline.config import DescribeConfig
+from pipeline.config import DescribeConfig, PlacementConfig
 from pipeline.llm import LLMProvider, VLMProvider
 from pipeline.schemas import (
     DescriptionSource,
@@ -76,13 +76,15 @@ def find_nearby_silence_s(
     *,
     lookback_s: float = 0.5,
     max_delay_s: float = 2.5,
+    padding_s: float = 0.0,
 ) -> float:
     best = 0.0
     low = t - lookback_s
     high = t + max_delay_s
     for iv in silences:
-        if iv.end >= low and iv.start <= high:
-            best = max(best, iv.duration_s)
+        start = max(0.0, low, iv.start + padding_s)
+        if start <= high:
+            best = max(best, iv.end - padding_s - start)
     return round(best, 3)
 
 
@@ -100,6 +102,9 @@ def enforce_word_budget(text: str, max_words: int) -> str:
     if len(words) <= max_words:
         return cleaned
     truncated = " ".join(words[:max_words]).rstrip(",;:-")
+    complete = list(re.finditer(r"[.!?](?=\s|$)", truncated))
+    if complete:
+        return truncated[:complete[-1].end()]
     if not truncated.endswith((".", "!", "?")):
         truncated += "."
     return truncated
@@ -139,9 +144,11 @@ def generate_descriptions(
     *,
     llm: LLMProvider | None = None,
     vlm: VLMProvider | None = None,
+    placement: PlacementConfig | None = None,
 ) -> list[GeneratedDescription]:
     """Generates silence-budgeted descriptions for each confirmed visual gap."""
     cfg = config or DescribeConfig()
+    timing = placement or PlacementConfig()
     style_rules = load_style_rules(cfg.style_prompt_file)
     slide_by_idx = {s.index: s for s in slides}
 
@@ -150,7 +157,10 @@ def generate_descriptions(
         if not gap.needs_visual:
             continue
 
-        avail_silence = find_nearby_silence_s(gap.candidate.t, silences)
+        avail_silence = find_nearby_silence_s(
+            gap.candidate.t, silences, lookback_s=timing.lookback_s,
+            max_delay_s=timing.max_delay_s, padding_s=max(0.0, timing.silence_padding_s),
+        )
         budget = compute_word_budget(avail_silence, cfg)
         priority = assign_priority(gap)
 
@@ -164,12 +174,13 @@ def generate_descriptions(
             else None
         )
 
-        # Optional VLM pass ONLY for chart / diagram referents when VLM is enabled & slide exists
+        frame_path = gap.candidate.evidence_frame_path or (
+            slide_frame.source_frame_path if slide_frame else None
+        )
         if (
             vlm is not None
             and gap.referent_type in ("chart", "diagram")
-            and slide_frame is not None
-            and Path(slide_frame.source_frame_path).is_file()
+            and frame_path and Path(frame_path).is_file()
         ):
             vlm_sys = (
                 style_rules
@@ -183,7 +194,7 @@ def generate_descriptions(
                 f"Slide OCR: {gap.candidate.slide_ocr_text or '[none]'}\n"
                 f"Max words: {budget}"
             )
-            raw_vlm = vlm.describe_image(vlm_sys, vlm_user, slide_frame.source_frame_path)
+            raw_vlm = vlm.describe_image(vlm_sys, vlm_user, frame_path)
             vlm_facts, vlm_draft = _parse_vlm_response(raw_vlm)
             source = "vlm"
 
@@ -211,6 +222,14 @@ def generate_descriptions(
                 else "Visual content on slide without readable OCR text."
             )
 
+        # Remove literal re-readings before they consume the spoken word budget.
+        spoken = set(re.split(r"(?<=[.!?])\s+", " ".join(gap.candidate.utterance.split())))
+        draft_text = " ".join(
+            sentence for sentence in re.split(r"(?<=[.!?])\s+", " ".join(draft_text.split()))
+            if sentence not in spoken
+        )
+        if not draft_text:
+            continue
         final_text = enforce_word_budget(draft_text, budget)
         results.append(
             GeneratedDescription(
@@ -223,6 +242,10 @@ def generate_descriptions(
                 budget_words=budget,
                 available_silence_s=avail_silence,
                 vlm_facts=vlm_facts,
+                clipped_mid_sentence=(
+                    len(draft_text.split()) > budget
+                    and not re.search(r"[.!?](?=\s|$)", " ".join(draft_text.split()[:budget]))
+                ),
             )
         )
 

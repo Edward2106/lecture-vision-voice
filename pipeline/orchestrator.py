@@ -18,10 +18,10 @@ from pipeline.colab_runtime import release_device_memory
 from pipeline.config import PipelineConfig, save_run_metadata
 from pipeline.describe import generate_descriptions
 from pipeline.export_pack import export_pack
-from pipeline.gap_detector import detect_visual_gaps
+from pipeline.gap_detector import detect_candidates_stage_a, verify_visual_candidates
 from pipeline.ingest import ingest_video
 from pipeline.llm import LLMProvider, VLMProvider, create_llm_provider, create_vlm_provider
-from pipeline.ocr import OCRProvider, create_ocr_engine, run_ocr_on_slides
+from pipeline.ocr import OCRProvider, attach_candidate_frames, create_ocr_engine, run_ocr_on_slides
 from pipeline.placement import place_descriptions
 from pipeline.schemas import IngestResult, PackManifest, SynthesizedAudio
 from pipeline.slides import detect_slides
@@ -126,12 +126,11 @@ def build_lecture_pack(
     elif llm is None and cfg.llm.provider == "heuristic":
         llm = create_llm_provider(cfg.llm, cache=cache, log_dir=llm_log_dir)
 
-    verified_gaps = detect_visual_gaps(
-        transcript.segments,
-        slide_ocrs,
-        cfg.gap_detector,
-        llm=llm,
-    )
+    candidates, referents = detect_candidates_stage_a(transcript.segments, slide_ocrs, cfg.gap_detector)
+    candidates = attach_candidate_frames(candidates, ingested.frame_paths, slides, ocr)
+    if ocr_provider is None:
+        release_device_memory(ocr)
+    verified_gaps = verify_visual_candidates(candidates, referents, cfg.gap_detector, llm)
 
     # Stage 6: Describe
     if llm is None and cfg.gap_detector.mode == "rules_only" and cfg.llm.provider == "heuristic":
@@ -146,6 +145,7 @@ def build_lecture_pack(
         cfg.describe,
         llm=llm,
         vlm=vlm,
+        placement=cfg.placement,
     )
     if llm_provider is None:
         release_device_memory(llm)
@@ -153,7 +153,9 @@ def build_lecture_pack(
         release_device_memory(vlm)
 
     # Stage 7: Grounding Verification
-    verifications = verify_all_descriptions(generated, verified_gaps, cfg.verify)
+    verifications = verify_all_descriptions(
+        generated, verified_gaps, cfg.verify, context_window_s=cfg.gap_detector.context_window_s
+    )
     ver_by_id = {v.gap_id: v for v in verifications}
 
     # Stage 8: TTS Synthesis (only for non-dropped descriptions, deterministic numbering)

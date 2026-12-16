@@ -178,6 +178,10 @@ VERIFIER_SYSTEM_PROMPT = (
     "You are an accessibility verification classifier for blind and low-vision university students. "
     "Decide whether the lecturer's utterance relies on unverbalized visual information on the slide "
     "(an equation, chart, diagram, code snippet, or unread slide text) that a blind listener misses. "
+    "Identify a concrete visible detail the listener misses. An index, highlight or changed "
+    "state can convey information even on the same slide. A calculation already spoken, "
+    "a generic pointer or a future instruction alone does not establish a missing detail. "
+    "OCR token order alone cannot establish which value belongs to a label. "
     "Respond ONLY with a single valid JSON object matching this exact schema: "
     '{"needs_visual": boolean, "referent_type": "text"|"equation"|"chart"|"diagram"|"code"|"other", '
     '"confidence": number between 0 and 1, "reason": string}. Do not wrap in markdown fences.'
@@ -201,7 +205,7 @@ def _build_verifier_user_prompt(candidate: GapCandidate) -> str:
         f"Timestamp: {candidate.t:.2f}s\n"
         f"Matched lexical cues: {', '.join(candidate.matched_patterns)}\n"
         f"Target utterance: {candidate.utterance}\n"
-        f"Transcript context (+-15s): {candidate.context_text}\n"
+        f"Surrounding narration (may include later speech): {candidate.context_text}\n"
         f"Slide OCR text at timestamp: {candidate.slide_ocr_text or '[no OCR text detected]'}\n"
     )
 
@@ -264,6 +268,15 @@ def detect_visual_gaps(
     """Runs Stage A (`rules_only`) or Stage A + Stage B (`rules_plus_llm`)."""
     cfg = config or GapDetectorConfig()
     candidates, referents = detect_candidates_stage_a(segments, slide_ocrs, cfg)
+    return verify_visual_candidates(candidates, referents, cfg, llm)
+
+
+def verify_visual_candidates(
+    candidates: Sequence[GapCandidate],
+    referents: dict[str, ReferentType],
+    cfg: GapDetectorConfig,
+    llm: TextLLMCallable | None,
+) -> list[VerifiedGap]:
 
     if cfg.mode == "rules_only":
         return [

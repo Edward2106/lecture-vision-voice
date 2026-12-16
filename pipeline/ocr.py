@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+from bisect import bisect_right
+from dataclasses import replace
 from pathlib import Path
 import shutil
 from typing import Any, Protocol, Sequence
@@ -10,7 +12,7 @@ from typing import Any, Protocol, Sequence
 from PIL import Image
 
 from pipeline.config import OCRConfig
-from pipeline.schemas import OCRBox, SlideFrame, SlideOCR
+from pipeline.schemas import GapCandidate, OCRBox, SlideFrame, SlideOCR
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +70,7 @@ class TesseractOCREngine:
             )
 
         boxes: list[OCRBox] = []
+        lines: dict[tuple[int, int, int], list[str]] = {}
         n = len(data.get("text", []))
         for i in range(n):
             txt = str(data["text"][i]).strip()
@@ -87,8 +90,10 @@ class TesseractOCREngine:
             w = float(data["width"][i])
             h = float(data["height"][i])
             boxes.append(OCRBox(text=txt, bbox=(x, y, x + w, y + h), confidence=round(conf, 4)))
+            line = tuple(data[key][i] for key in ("block_num", "par_num", "line_num"))
+            lines.setdefault(line, []).append(txt)
 
-        joined = " ".join(b.text for b in boxes).strip()
+        joined = "\n".join(" ".join(words) for words in lines.values())
         mean_conf = round(sum(b.confidence for b in boxes) / len(boxes), 4) if boxes else 0.0
         return SlideOCR(
             slide_index=slide.index,
@@ -196,3 +201,30 @@ def create_ocr_engine(config: OCRConfig | None = None) -> OCRProvider:
 
 def run_ocr_on_slides(slides: Sequence[SlideFrame], engine: OCRProvider) -> list[SlideOCR]:
     return [engine.extract_slide_ocr(s) for s in slides]
+
+
+def attach_candidate_frames(
+    candidates: Sequence[GapCandidate],
+    frames: Sequence[tuple[float, str]],
+    slides: Sequence[SlideFrame],
+    engine: OCRProvider,
+) -> list[GapCandidate]:
+    """Read the latest sampled frame already visible at each speech cue."""
+    ordered = sorted(frames)
+    times = [t for t, _ in ordered]
+    by_index = {slide.index: slide for slide in slides}
+    text_by_path: dict[str, str] = {}
+    result = []
+    for cue in candidates:
+        index = bisect_right(times, cue.t) - 1
+        slide = by_index.get(cue.slide_index)
+        if index < 0 or slide is None:
+            result.append(replace(cue, slide_ocr_text="", slide_index=None))
+            continue
+        t, path = ordered[index]
+        if path not in text_by_path:
+            frame = replace(slide, t=t, source_frame_path=path)
+            text_by_path[path] = engine.extract_slide_ocr(frame).text
+        result.append(replace(cue, slide_ocr_text=text_by_path[path],
+                              evidence_frame_path=path, evidence_frame_t=t))
+    return result

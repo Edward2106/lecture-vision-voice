@@ -265,6 +265,7 @@ def test_idempotent_github_mode_and_notebook_step2_cell_execution(
     src_zip = _make_zip_from_entries(
         tmp_path / "lecturesight-src.zip",
         {
+            "eval/__init__.py": b"",
             "pipeline/__init__.py": b"",
             "pipeline/cli.py": b"def main(argv=None):\n    return 0\n",
             "pipeline/colab_runtime.py": b"# TEST FIXTURE stub\n",
@@ -279,7 +280,7 @@ def test_idempotent_github_mode_and_notebook_step2_cell_execution(
     bare_dir = tmp_path / "bare_start"
     bare_dir.mkdir()
     os.chdir(bare_dir)
-    monkeypatch.setenv("LECTURESIGHT_SOURCE_MODE", "upload_zip")
+    monkeypatch.delenv("LECTURESIGHT_SOURCE_MODE", raising=False)
     monkeypatch.setenv("LECTURESIGHT_ARCHIVE_PATH", str(src_zip))
     monkeypatch.setenv("LECTURESIGHT_COLAB_WORKDIR", str(tmp_path / "nb_ws"))
 

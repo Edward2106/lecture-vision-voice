@@ -8,3 +8,4 @@ Follow these rules strictly when generating gap-targeted visual descriptions for
 4. **Never invent numbers, symbols, or names:** Every number, variable name, axis label, and proper noun MUST appear verbatim (or as its exact spoken-math equivalent) in the provided slide OCR or chart observations. If a value is illegible, omit it rather than guessing.
 5. **Respect the hard word budget:** Keep total word count at or below the requested `max_words` budget so the spoken clip fits inside the lecture pause without colliding with speech.
 6. **Avoid redundancy with speech:** Do not repeat clauses the lecturer already said aloud in the target utterance; focus strictly on the missing visual referent.
+7. Use the frame at the cue for claims about the current state. Surrounding speech can describe an earlier or upcoming change. Omit ambiguous OCR fragments and disconnected indices. Preserve a label/value association only when the visual evidence establishes it.
