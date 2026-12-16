@@ -5,7 +5,9 @@
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![CI](https://github.com/Edward2106/lecture-vision-voice/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
 
-<!-- TODO: Add real UI screenshots (e.g., docs/devpost/screenshots/) with descriptive alt text once captured -->
+**[Live application](https://lecturesight.ngocky-2601.workers.dev) · [Manual demonstration](https://lecturesight.ngocky-2601.workers.dev/watch/manual-flowchart-demo) · [Public source](https://github.com/Edward2106/lecture-vision-voice)**
+
+The public playable example is manually prepared from original slides and synthetic narration, visibly marked as mock data. Real inference research packs remain private.
 
 ---
 
@@ -134,7 +136,7 @@ lecture-vision-voice/
 │   ├── public/
 │   │   ├── manifest.webmanifest # PWA web app manifest
 │   │   ├── icons/               # 192px, 512px, and maskable PWA icons
-│   │   └── packs/               # index.json and demo-mock/ static fixture pack
+│   │   └── packs/               # public manual demo and labeled mock fixture
 │   ├── scripts/
 │   │   ├── offline-worker.js    # Service worker template injected with hashed shell assets
 │   │   └── generate-test-fixtures.mjs # Isolated synthetic WAV/VTT/SVG test generator
@@ -350,7 +352,7 @@ The offline evaluation package in [eval/](eval/) (documented in [eval/annotate_g
 4. **Question-answering proxy (`qa_proxy`):** Exact multiple-choice index match (`temperature = 0`, zero LLM judge) across `(a) transcript only`, `(b) transcript + pipeline descriptions`, and `(c) transcript + slide-change control descriptions`.
 5. **Deaf/HoH caption accuracy (`eval/caption_eval.py`):** Exact word-level Levenshtein **WER** (`(S + D + I) / N_ref`) and **domain term recall** (where evaluated terms come strictly from human `reference_transcript` / `reference_terms` in `eval/gold/`, never from slide OCR), paired with and without slide-OCR biasing (`python -m pipeline caption-eval`), with zero LLM judge and plain reporting when biasing shows no improvement.
 
-**Where results are reported:** `eval/gold/` currently ships **only** with the empty template [eval/gold/EXAMPLE_TEMPLATE.json](eval/gold/EXAMPLE_TEMPLATE.json) (`"template": true`), and `python -m pipeline eval` refuses to emit `evidence.json` until real human annotations exist. No `eval/results/` files or `web/public/packs/evidence.json` are pre-populated with synthetic numbers; once you run `eval` on real annotated clips and review `eval/results/<run-id>/summary.json`, pass `--publish` to copy validated results to `web/public/packs/evidence.json` for `/evidence`.
+**Where results are reported:** `eval/gold/` currently ships **only** with the empty template [eval/gold/EXAMPLE_TEMPLATE.json](eval/gold/EXAMPLE_TEMPLATE.json) (`"template": true`), and `python -m pipeline eval` refuses to emit `evidence.json` until real human annotations exist. The public `web/public/packs/evidence.json` contains actual exploratory aggregates with provisional reference labels, separate from human-verified evaluation. For future human-verified results, once you run `eval` on real annotated clips and review `eval/results/<run-id>/summary.json`, pass `--publish` to copy validated results to `web/public/packs/evidence.json` for `/evidence`.
 
 **Methodological caveats:**
 - Small gold-annotated clip sets have wide statistical uncertainty (reported via raw counts and 95% Wilson intervals) and may not generalize across disciplines.
@@ -412,7 +414,7 @@ Built for **Ryze Hacks 2026** — **Accessible Education** track.
 ### Quick Demo Guide (Mock vs. Real Data)
 1. **Library (`/`) & Mock Pack (`/watch/demo-mock`):** Ships in the repository with `"mock": true`, displaying the persistent **`MOCK DATA: not real pipeline output`** banner, three SVG slides on linear regression, six sample descriptions (with priority, placement, source, and **Uncertain** badges), local edit + JSON export, English/Vietnamese toggle, and the Settings dialog. Media absence notices are intentional.
 2. **Timed Audio Playback & Offline PWA Verification:** Run `bunx playwright test` and `bunx playwright test -c playwright.production.config.ts` inside `web/` (which generate isolated synthetic WAV/WebVTT/WebM test fixtures under gitignored `web/test-fixtures/`), or drop a real offline-pipeline pack into `web/public/packs/<id>/` and register it in `web/public/packs/index.json`.
-3. **Evaluation Page (`/evidence`):** Displays *"No evaluation data yet"* out of the box until a real `web/public/packs/evidence.json` file is placed in `web/public/packs/`.
+3. **Evaluation Page (`/evidence`):** Displays actual aggregate exploratory results with visible AI-assisted, unverified-reference labels. No human-verified evaluation is claimed.
 
 ---
 
@@ -442,7 +444,7 @@ Read the full disclosure in [AI_USAGE.md](README.md#ai-use-contribution-and-secu
 
 ## Release preparation, 16 December 2026
 
-Current release preparation and test evidence are in docs/FINAL_PROJECT_REPORT.md and docs/PHASE_E2_FINAL_VERIFICATION_REPORT.md. Independent D3/D4 results remain pending. See docs/DEVELOPMENT_TIMELINE.md for prototype disclosure.
+Current release preparation and test evidence are in docs/FINAL_PROJECT_REPORT.md and docs/PHASE_E2_FINAL_VERIFICATION_REPORT.md. All four D3 inference runs and D4 exploratory comparisons are complete; results are mixed and references remain AI-assisted and unverified. See docs/DEVELOPMENT_TIMELINE.md for prototype disclosure.
 
 
 Final release audit — the public Evidence page now includes only aggregate experimental results with visible exploratory and AI-assisted reference labels. Complete real lecture packs remain private pending the asset and voice decisions in docs/FINAL_LICENSE_AUDIT.md. The public demo keeps its visible mock label.
