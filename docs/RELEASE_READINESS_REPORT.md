@@ -34,3 +34,6 @@ After approval, either commit the reviewed staged set as one release-preparation
 Logs are in runs/release-final/. See PHASE_E2_FINAL_VERIFICATION_REPORT.md for final counts and failures resolved. Production testing initially found a 320px overflow in the new Evidence table. Fixed table layout and wrapping addressed that confirmed defect. No inference algorithm or frozen result changed.
 
 Use DEPLOYMENT_GUIDE.md for build and local start commands. Public deployment remains approval-gated. Use FINAL_SUBMISSION_CHECKLIST.md for recording, link and submission inputs.
+
+
+Local commit handoff supersedes the earlier staged-only checkpoint. See FINAL_GIT_HANDOFF.md for actual commit IDs, checks and approval-gated push/PR commands. The original manual public demo is now complete and validated. Research-pack public clearance remains pending.

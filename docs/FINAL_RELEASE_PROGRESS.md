@@ -60,3 +60,6 @@ Final release checkpoint — the staged public-safe change set is prepared for o
 
 
 Release handoff — a complete original manual demo is prepared with explicit provenance, synthetic speech and mock labeling. Historical research assets remain excluded. Logical local commits are authorized for this handoff. Push, PR publication, visibility changes, merge, deployment and submission require owner confirmation.
+
+
+Local commit handoff supersedes the earlier staged-only checkpoint. See FINAL_GIT_HANDOFF.md for actual commit IDs, checks and approval-gated push/PR commands. The original manual public demo is now complete and validated. Research-pack public clearance remains pending.
