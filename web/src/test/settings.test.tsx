@@ -103,10 +103,10 @@ describe("Global settings store (Subphase 3.1)", () => {
     window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ version: 999, theme: "dark" }));
     expect(loadGlobalSettings()).toEqual(DEFAULT_GLOBAL_SETTINGS);
 
-    vi.spyOn(window.localStorage, "getItem").mockImplementation(() => {
+    vi.spyOn(Object.getPrototypeOf(window.localStorage), "getItem").mockImplementation(() => {
       throw new DOMException("Blocked", "SecurityError");
     });
-    vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
+    vi.spyOn(Object.getPrototypeOf(window.localStorage), "setItem").mockImplementation(() => {
       throw new DOMException("Blocked", "SecurityError");
     });
 

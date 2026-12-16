@@ -158,13 +158,13 @@ describe("Local storage persistence & export (src/lib/storage.ts & Preferences.t
     expect(loadEdits("demo-mock")).toEqual({});
 
     // Blocked storage (SecurityError) never throws in storage helpers or Preferences component.
-    vi.spyOn(window.localStorage, "getItem").mockImplementation(() => {
+    vi.spyOn(Object.getPrototypeOf(window.localStorage), "getItem").mockImplementation(() => {
       throw new DOMException("Blocked", "SecurityError");
     });
-    vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
+    vi.spyOn(Object.getPrototypeOf(window.localStorage), "setItem").mockImplementation(() => {
       throw new DOMException("Blocked", "SecurityError");
     });
-    vi.spyOn(window.localStorage, "removeItem").mockImplementation(() => {
+    vi.spyOn(Object.getPrototypeOf(window.localStorage), "removeItem").mockImplementation(() => {
       throw new DOMException("Blocked", "SecurityError");
     });
 
